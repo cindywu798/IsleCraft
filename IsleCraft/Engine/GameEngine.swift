@@ -1170,6 +1170,18 @@ public final class GameEngine: ObservableObject {
         guard soundEnabled else { return }
         onSoundEffect?(effect)
     }
+
+    // MARK: - Internal Test Helpers
+
+    internal func grantTestDevCard(_ card: OwnedDevCard, to playerId: Int) {
+        guard players.indices.contains(playerId) else { return }
+        players[playerId].devCards.append(card)
+    }
+
+    internal func setTestResource(_ resource: ResourceType, count: Int, for playerId: Int) {
+        guard players.indices.contains(playerId) else { return }
+        players[playerId].resources[resource] = max(0, count)
+    }
 }
 
 public enum IsleSoundEffect: Sendable {

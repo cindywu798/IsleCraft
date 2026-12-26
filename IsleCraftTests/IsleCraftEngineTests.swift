@@ -335,10 +335,10 @@ final class IsleCraftEngineTests: XCTestCase {
 
         // Seed player 0 with a Monopoly card bought on a previous turn, and rivals with Ore
         let monoCard = OwnedDevCard(type: .monopoly, purchasedTurn: 0)
-        engine.players[0].devCards.append(monoCard)
-        engine.players[1].resources[.ore] = 2
-        engine.players[2].resources[.ore] = 1
-        engine.players[3].resources[.ore] = 0
+        engine.grantTestDevCard(monoCard, to: 0)
+        engine.setTestResource(.ore, count: 2, for: 1)
+        engine.setTestResource(.ore, count: 1, for: 2)
+        engine.setTestResource(.ore, count: 0, for: 3)
 
         XCTAssertTrue(engine.playMonopoly(resource: .ore, cardId: monoCard.id))
         XCTAssertEqual(engine.devCardPlayEventId, 1)
@@ -354,7 +354,7 @@ final class IsleCraftEngineTests: XCTestCase {
         XCTAssertNil(engine.lastDevCardPlay)
         _ = engine.rollDice(forcedRoll: (3, 3))
         let yopCard = OwnedDevCard(type: .yearOfPlenty, purchasedTurn: 0)
-        engine.players[1].devCards.append(yopCard)
+        engine.grantTestDevCard(yopCard, to: 1)
         XCTAssertTrue(engine.playYearOfPlenty(first: .wood, second: .brick, cardId: yopCard.id))
         XCTAssertEqual(engine.devCardPlayEventId, 2)
         XCTAssertEqual(engine.lastDevCardPlay?.playerId, 1)
