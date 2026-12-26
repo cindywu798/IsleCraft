@@ -208,6 +208,33 @@ public struct HexBoardView: View {
                             .position(pt)
                         }
                     }
+
+                    // Layer 7: Catan Universe Style Floating Resource Harvest Badges on Rolled Hexes
+                    ForEach(engine.board.hexes) { hex in
+                        if let yielded = engine.lastPayoutHexAmounts[hex.id],
+                           yielded > 0,
+                           let res = hex.terrain.resource {
+                            let center = screenPoint(hex.centerNormalized, origin: origin, scale: unitRadius)
+                            HStack(spacing: 3) {
+                                Text("+\(yielded)")
+                                    .font(.system(size: max(11, unitRadius * 0.22), weight: .black, design: .rounded))
+                                    .foregroundColor(.white)
+                                Text(res.emoji)
+                                    .font(.system(size: max(12, unitRadius * 0.24)))
+                            }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(
+                                Capsule()
+                                    .fill(res.cardColor)
+                                    .overlay(Capsule().strokeBorder(IsleTheme.goldAccent, lineWidth: 1.8))
+                                    .shadow(color: .black.opacity(0.45), radius: 5, y: 2)
+                            )
+                            .scaleEffect(pulseActive ? 1.08 : 0.96)
+                            .position(x: center.x, y: center.y - unitRadius * 0.52)
+                            .allowsHitTesting(false)
+                        }
+                    }
                 }
                 .scaleEffect(zoomScale)
                 .offset(panOffset)

@@ -248,56 +248,35 @@ public struct TradeDiplomacySheet: View {
         let submitTitle: String
         if hasReq && !hasOffer {
             modeBanner = lang.t(
-                "📢 开放式求购：你只指定了想要的资源，AI Agent 们会各自开价供你挑选！",
-                "📢 Open Request: You only specified what you want — AI Agents will each propose their price!"
+                "📢 开放式求购：你只点了「想要」的资源，发送后 AI Agent 们会各自开价供你挑选！",
+                "📢 Open Request: Only 'Want' selected — AI Agents will each propose their price!"
             )
             submitTitle = lang.t("📢 发起开放求购（让 AI 各自报价）", "📢 Ask AI Agents to Propose Deals")
         } else if hasOffer && !hasReq {
             modeBanner = lang.t(
-                "📢 开放式出售：你只指定了愿意给出的资源，AI Agent 们会主动出价交换！",
-                "📢 Open Offer: You only specified what you're offering — AI Agents will bid for it!"
+                "📢 开放式出售：你只点了「给出」的资源，发送后 AI Agent 们会主动出价交换！",
+                "📢 Open Offer: Only 'Give' selected — AI Agents will bid for your cards!"
             )
             submitTitle = lang.t("📢 发起开放出售（让 AI 各自出价）", "📢 Invite AI Bids for Your Cards")
         } else if hasOffer && hasReq {
             modeBanner = lang.t(
-                "🤝 定向报价：双方资源均已指定；清空任意一侧即可切换为「开放式询价」。",
-                "🤝 Direct Offer: Both sides specified. Clear either side for an Open-Ended Inquiry!"
+                "🤝 定向交易：点击下方卡片可继续加牌，点击桌面上的卡片即可退回（清空任一侧即为开放询价）。",
+                "🤝 Direct Trade: Tap cards below to add, tap tray cards to remove (clear either side for Open Inquiry)."
             )
             submitTitle = lang.t("📨 发送交易提议", "📨 Send Trade Offer")
         } else {
             modeBanner = lang.t(
-                "💡 提示：只需填写「你希望换取」或「你愿意给出」其中一侧，即可发起开放式询价，让 AI 主动报价！",
-                "💡 Tip: Fill just ONE side (what you want OR what you offer) for an open-ended trade so AI Agents propose the other side!"
+                "💡 仿 Catan Universe 快捷操作：直接点击下方彩色资源卡即可放入交易桌面！只点一侧即可开放询价。",
+                "💡 Catan-Style Quick Trade: Tap any resource card below to place it on the tray! Fill just 1 side for Open Bidding."
             )
-            submitTitle = lang.t("请选择至少 1 项资源", "Select at least 1 resource")
+            submitTitle = lang.t("请点击下方资源卡开始交易", "Tap Resource Cards Below to Trade")
         }
 
         return ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                // Current hand inventory summary right inside trade sheet
-                HStack(spacing: 6) {
-                    Text(lang.t("📦 当前持有：", "📦 Your Hand:"))
-                        .font(.caption.weight(.bold))
-                        .foregroundColor(IsleTheme.inkDark)
-                    ForEach(ResourceType.allCases) { r in
-                        let c = player.count(of: r)
-                        Text("\(r.emoji)\(c)")
-                            .font(.caption.weight(.heavy))
-                            .monospacedDigit()
-                            .foregroundColor(c > 0 ? .white : IsleTheme.inkMuted)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(c > 0 ? r.cardColor : IsleTheme.parchmentWarm))
-                    }
-                }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 10).fill(IsleTheme.parchment))
-
-                // Target selector
+            VStack(alignment: .leading, spacing: 12) {
+                // 1. Target Opponents Strip (with avatar & live card count)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(lang.t("谈判对象（附带对手当前手牌数）", "Negotiate With (showing opponent card counts)"))
+                    Text(lang.t("谈判对象（显示对手手牌数）", "Negotiate With (Opponent Card Counts)"))
                         .font(.caption.weight(.bold))
                         .foregroundColor(.secondary)
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -310,42 +289,124 @@ public struct TradeDiplomacySheet: View {
                     }
                 }
 
-                // Live Open-Ended Mode Banner
-                Text(modeBanner)
-                    .font(.caption.weight(.semibold))
-                    .foregroundColor(IsleTheme.inkDark)
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill((!hasOffer || !hasReq) && offerValid ? IsleTheme.goldAccent.opacity(0.22) : IsleTheme.parchmentWarm.opacity(0.6))
-                    )
-
-                // Offer & Request resource pickers (either side may be left empty!)
-                HStack(alignment: .top, spacing: 14) {
-                    resourceBundleEditor(
-                        title: lang.t("你愿意给出（可留空让对方报价）", "You Offer (optional)"),
-                        bundle: $offering,
-                        maxLimit: { player.count(of: $0) },
-                        showOwnedCounts: true,
+                // 2. Catan Universe Style Visual Dual-Tray Trade Table (Tap tray cards to remove -1!)
+                HStack(spacing: 10) {
+                    tradeTrayBox(
+                        title: lang.t("📤 你给出（点卡片撤回）", "📤 YOU GIVE (tap to undo)"),
+                        emptyHint: lang.t("？留空 = 开放求购\n让 AI 主动报价", "? Leave empty\nfor AI price bids"),
+                        bundle: cleanOffer,
+                        accent: IsleTheme.crimsonAccent,
+                        onRemoveOne: { res in
+                            let cur = offering[res] ?? 0
+                            offering[res] = cur > 1 ? cur - 1 : nil
+                        },
                         onClear: { offering = [:] }
                     )
-                    resourceBundleEditor(
-                        title: lang.t("你希望换取（可留空让对方出价）", "You Request (optional)"),
-                        bundle: $requesting,
-                        maxLimit: { _ in 4 },
-                        showOwnedCounts: false,
+
+                    ZStack {
+                        Circle()
+                            .fill(IsleTheme.oakDark)
+                            .frame(width: 34, height: 34)
+                            .overlay(Circle().strokeBorder(IsleTheme.goldAccent, lineWidth: 1.5))
+                        Text("⇄")
+                            .font(.system(size: 16, weight: .black))
+                            .foregroundColor(IsleTheme.goldAccent)
+                    }
+
+                    tradeTrayBox(
+                        title: lang.t("📥 你换取（点卡片撤回）", "📥 YOU GET (tap to undo)"),
+                        emptyHint: lang.t("？留空 = 开放出售\n让 AI 主动出价", "? Leave empty\nfor AI bids"),
+                        bundle: cleanReq,
+                        accent: IsleTheme.emeraldAccent,
+                        onRemoveOne: { res in
+                            let cur = requesting[res] ?? 0
+                            requesting[res] = cur > 1 ? cur - 1 : nil
+                        },
                         onClear: { requesting = [:] }
                     )
                 }
 
-                // Natural-Language Pitch (read by LLM Agents!)
+                // Live Mode Banner
+                Text(modeBanner)
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(IsleTheme.inkDark)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill((!hasOffer || !hasReq) && offerValid ? IsleTheme.goldAccent.opacity(0.22) : IsleTheme.parchmentWarm.opacity(0.65))
+                    )
+
+                // 3. Direct Tap Strip A: Tap YOUR Resource Cards to Give (+1)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(lang.t("外交话术（可选，LLM Agent 会读懂并按人设回应）", "Diplomacy Pitch (Optional — LLM Agents read & reply in character)"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundColor(.secondary)
+                    HStack {
+                        Text(lang.t("👇 直接点击你的资源卡放入「你给出」", "👇 Tap Your Cards to Add to 'YOU GIVE'"))
+                            .font(.caption.weight(.heavy))
+                            .foregroundColor(IsleTheme.inkDark)
+                        Spacer()
+                        Text(lang.t("手牌总计 🃏\(player.totalResourceCount)", "Hand: 🃏\(player.totalResourceCount)"))
+                            .font(.caption2.weight(.bold))
+                            .foregroundColor(IsleTheme.inkMuted)
+                    }
+
+                    HStack(spacing: 8) {
+                        ForEach(ResourceType.allCases) { res in
+                            let owned = player.count(of: res)
+                            let chosen = offering[res] ?? 0
+                            let remaining = max(0, owned - chosen)
+                            directTradeResourceCard(
+                                resource: res,
+                                bottomLabel: lang.t("余 \(remaining)", "Left \(remaining)"),
+                                badgeCount: chosen,
+                                isEnabled: remaining > 0
+                            ) {
+                                if remaining > 0 {
+                                    offering[res] = chosen + 1
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 14).fill(IsleTheme.parchmentWarm.opacity(0.55)))
+
+                // 4. Direct Tap Strip B: Tap Target Resource Cards to Request (+1)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(lang.t("👇 直接点击想要换取的资源卡放入「你换取」", "👇 Tap Resources to Add to 'YOU GET'"))
+                            .font(.caption.weight(.heavy))
+                            .foregroundColor(IsleTheme.inkDark)
+                        Spacer()
+                        Text(lang.t("点一下 +1", "Tap +1"))
+                            .font(.caption2.weight(.bold))
+                            .foregroundColor(IsleTheme.emeraldAccent)
+                    }
+
+                    HStack(spacing: 8) {
+                        ForEach(ResourceType.allCases) { res in
+                            let chosen = requesting[res] ?? 0
+                            directTradeResourceCard(
+                                resource: res,
+                                bottomLabel: chosen > 0 ? lang.t("想要 ×\(chosen)", "Want ×\(chosen)") : lang.t("点击 +1", "Tap +1"),
+                                badgeCount: chosen,
+                                isEnabled: chosen < 4
+                            ) {
+                                if chosen < 4 {
+                                    requesting[res] = chosen + 1
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 14).fill(IsleTheme.parchmentWarm.opacity(0.55)))
+
+                // Natural-Language Pitch (read by LLM Agents!)
+                HStack(spacing: 8) {
+                    Text("💬")
                     TextField(
-                        lang.t("例如：谁有矿石？开个价吧，好商量！", "e.g., Who has Ore? Name your price!"),
+                        lang.t("外交话术（可选）：谁有矿石？开个价吧，好商量！", "Optional pitch: Who has Ore? Name your price!"),
                         text: $diplomacyPitch
                     )
                     .textFieldStyle(.roundedBorder)
@@ -383,7 +444,7 @@ public struct TradeDiplomacySheet: View {
                 // Live Agent Replies & Competing Bids
                 if !engine.pendingTradeReplies.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(lang.t("AI Agent 报价与回复", "AI Agent Bids & Responses"))
+                        Text(lang.t("AI Agent 报价与回复（点选最划算的成交）", "AI Agent Bids & Responses"))
                             .font(.subheadline.weight(.bold))
 
                         ForEach(engine.pendingTradeReplies) { reply in
@@ -411,72 +472,151 @@ public struct TradeDiplomacySheet: View {
         .buttonStyle(.plain)
     }
 
-    private func resourceBundleEditor(
+    private func tradeTrayBox(
         title: String,
-        bundle: Binding<[ResourceType: Int]>,
-        maxLimit: @escaping (ResourceType) -> Int,
-        showOwnedCounts: Bool,
+        emptyHint: String,
+        bundle: [ResourceType: Int],
+        accent: Color,
+        onRemoveOne: @escaping (ResourceType) -> Void,
         onClear: @escaping () -> Void
     ) -> some View {
-        let isEmpty = bundle.wrappedValue.values.reduce(0, +) == 0
-        return VStack(alignment: .leading, spacing: 8) {
+        let sortedItems = ResourceType.allCases.compactMap { res -> (ResourceType, Int)? in
+            guard let count = bundle[res], count > 0 else { return nil }
+            return (res, count)
+        }
+
+        return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(title)
-                    .font(.caption.weight(.bold))
+                    .font(.system(size: 11, weight: .heavy))
                     .foregroundColor(IsleTheme.inkDark)
-                    .lineLimit(2)
+                    .lineLimit(1)
                 Spacer()
-                if !isEmpty {
+                if !sortedItems.isEmpty {
                     Button(lang.t("清空", "Clear"), action: onClear)
-                        .font(.caption2.weight(.semibold))
+                        .font(.system(size: 10.5, weight: .bold))
                         .foregroundColor(IsleTheme.crimsonAccent)
                 }
             }
 
-            ForEach(ResourceType.allCases) { res in
-                let cur = bundle.wrappedValue[res] ?? 0
-                let cap = maxLimit(res)
-                HStack {
-                    Text("\(res.emoji) \(res.name(lang))")
-                        .font(.caption.weight(.bold))
-                        .foregroundColor(.white)
+            if sortedItems.isEmpty {
+                Text(emptyHint)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(IsleTheme.inkMuted)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(IsleTheme.goldAccent.opacity(0.8), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    )
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(sortedItems, id: \.0) { res, count in
+                            Button {
+                                onRemoveOne(res)
+                            } label: {
+                                VStack(spacing: 1) {
+                                    Text(res.emoji)
+                                        .font(.system(size: 18))
+                                    Text("×\(count)")
+                                        .font(.system(size: 12, weight: .black, design: .rounded))
+                                        .foregroundColor(.white)
+                                }
+                                .frame(width: 44, height: 50)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .fill(LinearGradient(colors: [res.cardGradientTop, res.cardGradientBottom], startPoint: .top, endPoint: .bottom))
+                                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.white.opacity(0.7), lineWidth: 1.4))
+                                )
+                                .overlay(alignment: .topTrailing) {
+                                    Text("−")
+                                        .font(.system(size: 10, weight: .black))
+                                        .foregroundColor(.white)
+                                        .frame(width: 15, height: 15)
+                                        .background(Circle().fill(IsleTheme.crimsonAccent))
+                                        .offset(x: 4, y: -4)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.top, 4)
+                    .padding(.trailing, 4)
+                }
+                .frame(minHeight: 54)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(IsleTheme.parchment)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(sortedItems.isEmpty ? IsleTheme.parchmentEdge : accent.opacity(0.65), lineWidth: 1.6)
+                )
+        )
+    }
+
+    private func directTradeResourceCard(
+        resource: ResourceType,
+        bottomLabel: String,
+        badgeCount: Int,
+        isEnabled: Bool,
+        isSelectedHighlight: Bool = false,
+        onTap: @escaping () -> Void
+    ) -> some View {
+        Button(action: onTap) {
+            ZStack(alignment: .topTrailing) {
+                VStack(spacing: 3) {
+                    Text(resource.emoji)
+                        .font(.system(size: 24))
+                    Text(resource.name(lang))
+                        .font(.system(size: 11, weight: .heavy, design: .serif))
+                        .foregroundColor(isEnabled ? .white : IsleTheme.inkMuted)
+                        .lineLimit(1)
+                    Text(bottomLabel)
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(isEnabled ? Color.white.opacity(0.92) : IsleTheme.inkMuted.opacity(0.75))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Color.black.opacity(isEnabled ? 0.24 : 0.08)))
+                }
+                .frame(maxWidth: .infinity, minHeight: 76)
+                .padding(.vertical, 6)
+                .padding(.horizontal, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(
+                            isEnabled
+                                ? LinearGradient(colors: [resource.cardGradientTop, resource.cardGradientBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                : LinearGradient(colors: [resource.cardGradientTop.opacity(0.20), resource.cardGradientBottom.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(
+                                    (isSelectedHighlight || badgeCount > 0) ? IsleTheme.goldAccent : (isEnabled ? Color.white.opacity(0.65) : resource.cardColor.opacity(0.35)),
+                                    lineWidth: (isSelectedHighlight || badgeCount > 0) ? 2.6 : 1.4
+                                )
+                        )
+                        .shadow(color: isEnabled ? resource.cardColor.opacity(0.32) : .clear, radius: 4, y: 2)
+                )
+
+                if badgeCount > 0 {
+                    Text("×\(badgeCount)")
+                        .font(.system(size: 11, weight: .black, design: .rounded))
+                        .foregroundColor(IsleTheme.inkDark)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(res.cardColor))
-                    if showOwnedCounts {
-                        Text("(\(player.count(of: res)))")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundColor(IsleTheme.inkMuted)
-                    }
-                    Spacer()
-                    Button {
-                        if cur > 0 { bundle.wrappedValue[res] = cur - 1 }
-                    } label: {
-                        Image(systemName: "minus.circle.fill")
-                            .foregroundColor(cur > 0 ? IsleTheme.oakMid : .gray.opacity(0.4))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(cur <= 0)
-
-                    Text("\(cur)")
-                        .font(.subheadline.weight(.bold))
-                        .monospacedDigit()
-                        .frame(width: 22)
-
-                    Button {
-                        if cur < cap { bundle.wrappedValue[res] = cur + 1 }
-                    } label: {
-                        Image(systemName: "plus.circle.fill")
-                            .foregroundColor(cur < cap ? IsleTheme.emeraldAccent : .gray.opacity(0.4))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(cur >= cap)
+                        .background(Capsule().fill(IsleTheme.goldAccent).overlay(Capsule().strokeBorder(Color.white, lineWidth: 1)))
+                        .offset(x: 4, y: -6)
                 }
             }
         }
-        .padding(12)
-        .frame(maxWidth: .infinity)
-        .background(RoundedRectangle(cornerRadius: 12).fill(IsleTheme.parchmentWarm.opacity(0.55)))
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
     }
 
     private func agentReplyCard(_ reply: AgentTradeReply) -> some View {
@@ -594,60 +734,112 @@ public struct TradeDiplomacySheet: View {
         }
     }
 
-    // MARK: - Harbor Bank Tab
+    // MARK: - Catan-Style Tap-Card Harbor Bank Tab
 
     private var harborBankTab: some View {
         let rate = engine.bestBankTradeRate(for: player.id, giving: bankGive)
         let canExecute = bankGive != bankReceive && player.count(of: bankGive) >= rate
 
-        return Form {
-            Section(header: Text(lang.t("你拥有的港口折扣", "Your Active Harbor Rates"))) {
-                HStack {
-                    ForEach(ResourceType.allCases) { r in
-                        let rr = engine.bestBankTradeRate(for: player.id, giving: r)
-                        VStack(spacing: 2) {
-                            Text(r.emoji)
-                            Text("\(rr):1")
-                                .font(.caption.weight(.bold))
-                                .foregroundColor(rr < 4 ? IsleTheme.emeraldAccent : .secondary)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                // Visual Exchange Banner
+                HStack(spacing: 14) {
+                    VStack(spacing: 2) {
+                        Text("\(rate)× \(bankGive.emoji)")
+                            .font(.system(size: 24, weight: .black, design: .rounded))
+                        Text("\(bankGive.name(lang)) · \(lang.t("持有 \(player.count(of: bankGive))", "Have \(player.count(of: bankGive))"))")
+                            .font(.caption.weight(.bold))
+                            .foregroundColor(player.count(of: bankGive) >= rate ? IsleTheme.emeraldAccent : IsleTheme.crimsonAccent)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(IsleTheme.parchment))
+
+                    Text("⇄")
+                        .font(.title2.weight(.black))
+                        .foregroundColor(IsleTheme.oakMid)
+
+                    VStack(spacing: 2) {
+                        Text("1× \(bankReceive.emoji)")
+                            .font(.system(size: 24, weight: .black, design: .rounded))
+                        Text(bankReceive.name(lang))
+                            .font(.caption.weight(.bold))
+                            .foregroundColor(IsleTheme.inkDark)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(IsleTheme.parchment))
+                }
+
+                // Direct Tap Row 1: Tap resource to GIVE (shows harbor rate & stock right on the card)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(lang.t("👇 点击要交出的资源（自动套用港口最优汇率）", "👇 Tap Resource to GIVE (Best Harbor Rate Applied)"))
+                        .font(.caption.weight(.heavy))
+                        .foregroundColor(IsleTheme.inkDark)
+
+                    HStack(spacing: 8) {
+                        ForEach(ResourceType.allCases) { res in
+                            let rr = engine.bestBankTradeRate(for: player.id, giving: res)
+                            let have = player.count(of: res)
+                            let canAfford = have >= rr
+                            directTradeResourceCard(
+                                resource: res,
+                                bottomLabel: "\(have)/\(rr) (\(rr):1)",
+                                badgeCount: bankGive == res ? rr : 0,
+                                isEnabled: true,
+                                isSelectedHighlight: bankGive == res
+                            ) {
+                                bankGive = res
+                                if bankReceive == res {
+                                    bankReceive = ResourceType.allCases.first(where: { $0 != res }) ?? .ore
+                                }
+                            }
+                            .opacity(canAfford ? 1.0 : 0.58)
                         }
-                        .frame(maxWidth: .infinity)
                     }
                 }
-            }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 14).fill(IsleTheme.parchmentWarm.opacity(0.55)))
 
-            Section(header: Text(lang.t("交出资源（需要 \(rate) 张）", "Give Resource (Requires \(rate))"))) {
-                Picker(lang.t("交出", "Give"), selection: $bankGive) {
-                    ForEach(ResourceType.allCases) { r in
-                        let rr = engine.bestBankTradeRate(for: player.id, giving: r)
-                        Text("\(r.emoji) \(r.name(lang)) — \(lang.t("持有", "Have")) \(player.count(of: r)) (\(rr):1)").tag(r)
+                // Direct Tap Row 2: Tap resource to RECEIVE
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(lang.t("👇 点击想换取的 1 张资源", "👇 Tap 1 Resource to RECEIVE"))
+                        .font(.caption.weight(.heavy))
+                        .foregroundColor(IsleTheme.inkDark)
+
+                    HStack(spacing: 8) {
+                        ForEach(ResourceType.allCases) { res in
+                            directTradeResourceCard(
+                                resource: res,
+                                bottomLabel: bankReceive == res ? lang.t("已选 +1", "Selected +1") : lang.t("点选", "Pick"),
+                                badgeCount: bankReceive == res ? 1 : 0,
+                                isEnabled: res != bankGive,
+                                isSelectedHighlight: bankReceive == res
+                            ) {
+                                if res != bankGive {
+                                    bankReceive = res
+                                }
+                            }
+                        }
                     }
                 }
-            }
+                .padding(10)
+                .background(RoundedRectangle(cornerRadius: 14).fill(IsleTheme.parchmentWarm.opacity(0.55)))
 
-            Section(header: Text(lang.t("换取 1 张目标资源", "Receive 1 Resource"))) {
-                Picker(lang.t("换取", "Receive"), selection: $bankReceive) {
-                    ForEach(ResourceType.allCases) { r in
-                        Text("\(r.emoji) \(r.name(lang))").tag(r)
-                    }
-                }
-            }
-
-            Section {
                 Button {
                     if engine.executeBankTrade(give: bankGive, receive: bankReceive) {
                         dismiss()
                     }
                 } label: {
-                    Text(lang.t(
-                        "立即兑换：\(rate)\(bankGive.emoji) → 1\(bankReceive.emoji)",
-                        "Trade Now: \(rate)\(bankGive.emoji) → 1\(bankReceive.emoji)"
-                    ))
-                    .frame(maxWidth: .infinity)
+                    Text(canExecute
+                         ? lang.t("⚓ 立即兑换：\(rate)\(bankGive.emoji) → 1\(bankReceive.emoji)", "⚓ Trade Now: \(rate)\(bankGive.emoji) → 1\(bankReceive.emoji)")
+                         : lang.t("需要至少 \(rate) 张 \(bankGive.name(lang))（当前 \(player.count(of: bankGive)) 张）", "Need \(rate) \(bankGive.name(lang)) (Have \(player.count(of: bankGive)))"))
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(OakButtonStyle(tint: IsleTheme.emeraldAccent, isDisabled: !canExecute))
                 .disabled(!canExecute)
             }
+            .padding()
         }
     }
 }

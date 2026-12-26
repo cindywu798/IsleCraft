@@ -84,13 +84,135 @@
   }
 
   .dice-box {
-    display: flex; align-items: center; gap: 5px;
-    background: rgba(0,0,0,0.28); padding: 3px 9px; border-radius: 999px;
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,0,0,0.32); padding: 3px 9px; border-radius: 999px;
+    border: 1px solid rgba(204,155,92,0.45);
   }
-  .die {
-    width: 23px; height: 23px; background: var(--parchment); color: var(--ink);
-    border: 1.5px solid var(--oak-mid); border-radius: 6px;
-    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 12.5px;
+
+  /* Authentic Catan Universe 3x3 Pip-Dot 3D Dice */
+  .pip-die {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    place-items: center;
+    border-radius: 22%;
+    box-sizing: border-box;
+    position: relative;
+    flex-shrink: 0;
+    user-select: none;
+  }
+  .pip-die.ivory {
+    background: linear-gradient(145deg, #fdf6df, #e3cea8);
+    border: 1.5px solid #9e7a4c;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.42), inset 0 1px 2px rgba(255,255,255,0.75);
+  }
+  .pip-die.crimson {
+    background: linear-gradient(145deg, #dc3b2e, #941c19);
+    border: 1.5px solid #f5c761;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.45), inset 0 1px 2px rgba(255,180,150,0.35);
+  }
+  .pip-dot {
+    border-radius: 50%;
+    box-shadow: inset 0 1px 1.5px rgba(0,0,0,0.45);
+  }
+  .pip-die.ivory .pip-dot { background: #261a10; }
+  .pip-die.ivory .pip-dot.red-pip { background: #c42922; }
+  .pip-die.crimson .pip-dot { background: #fcf3d6; box-shadow: 0 1px 2px rgba(0,0,0,0.4); }
+
+  /* Catan Universe Floating Bottom-Right Twin-Dice Coaster */
+  #diceTrayWidget {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    z-index: 18;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 9px 12px;
+    border-radius: 16px;
+    background: rgba(52, 34, 18, 0.92);
+    border: 1.6px solid rgba(204,155,92,0.6);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.48);
+    cursor: default;
+    transition: transform 0.16s, box-shadow 0.16s, border-color 0.16s;
+  }
+  #diceTrayWidget.can-roll {
+    cursor: pointer;
+    border: 2.4px solid #f2ba38;
+    animation: diceTrayPulse 1.3s ease-in-out infinite;
+  }
+  #diceTrayWidget.can-roll:hover { transform: scale(1.07); }
+  @keyframes diceTrayPulse {
+    0%, 100% { box-shadow: 0 6px 18px rgba(242,186,56,0.32); transform: scale(1); }
+    50% { box-shadow: 0 8px 28px rgba(242,186,56,0.75); transform: scale(1.045); }
+  }
+  .dice-tray-pair { display: flex; align-items: center; gap: 8px; }
+  .dice-tray-cta {
+    background: #f2ba38; color: #26180c; font-weight: 900; font-size: 11px;
+    padding: 2px 9px; border-radius: 999px; letter-spacing: 0.3px;
+  }
+  .dice-tray-sum {
+    color: var(--parchment); font-size: 11px; font-weight: 800;
+    display: flex; align-items: center; gap: 4px;
+  }
+
+  /* Catan Universe Animated Center Dice Roll Stage Overlay */
+  #diceStageOverlay {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0.86);
+    z-index: 25;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1.28, 0.36, 1);
+    background: rgba(46, 30, 16, 0.94);
+    border: 2.4px solid #f2ba38;
+    border-radius: 22px;
+    padding: 14px 22px;
+    box-shadow: 0 18px 46px rgba(0,0,0,0.62);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    min-width: 255px;
+    max-width: 92%;
+  }
+  #diceStageOverlay.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  #diceStageOverlay.seven { border-color: #e0463b; }
+  .dice-stage-head {
+    display: flex; align-items: center; gap: 7px;
+    color: var(--parchment); font-weight: 800; font-size: 13.5px;
+  }
+  .dice-stage-row {
+    display: flex; align-items: center; gap: 16px;
+  }
+  .dice-stage-sum {
+    background: rgba(0,0,0,0.36);
+    border: 1.5px solid rgba(204,155,92,0.72);
+    border-radius: 14px;
+    padding: 6px 14px;
+    text-align: center;
+    min-width: 68px;
+  }
+  .dice-stage-sum.seven {
+    background: #bf3b32; border-color: #fff;
+  }
+  .dice-stage-sum .num { font-size: 30px; font-weight: 900; line-height: 1.05; color: #f2ba38; }
+  .dice-stage-sum.hot .num { color: #ffad5c; }
+  .dice-stage-sum.seven .num { color: #fff; }
+  .dice-stage-sum .eq { font-size: 10.5px; font-weight: 800; color: rgba(246,239,224,0.88); }
+  .dice-stage-payouts {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  }
+  .payout-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 800; color: #fff;
   }
   .btn {
     border: 1.2px solid rgba(204,155,92,0.75);
@@ -314,16 +436,122 @@
   .modal-backdrop.open { display: flex; }
   .modal {
     background: var(--parchment); border: 2.5px solid var(--oak-mid);
-    border-radius: 18px; padding: 18px; width: 100%; max-width: 540px;
-    box-shadow: 0 18px 44px rgba(0,0,0,0.45); max-height: 88vh; overflow-y: auto;
+    border-radius: 18px; padding: 16px 18px; width: 100%; max-width: 590px;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.45); max-height: 90vh; overflow-y: auto;
   }
   .modal h3 { margin: 0 0 10px; color: var(--oak-dark); }
-  .trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; }
-  .trade-col { background: var(--parchment-warm); padding: 10px; border-radius: 12px; }
-  .trade-row { display: flex; align-items: center; justify-content: space-between; margin: 6px 0; font-size: 13px; }
-  .stepper { display: flex; align-items: center; gap: 6px; }
-  .step-btn { width: 24px; height: 24px; border-radius: 50%; border: none; background: var(--oak-mid); color: #fff; font-weight: 900; cursor: pointer; }
-  .pitch-input { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1.5px solid var(--parchment-edge); font-family: inherit; margin: 6px 0 10px; }
+  .trade-tabs {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    background: var(--parchment-warm); padding: 4px; border-radius: 11px; margin-bottom: 10px;
+  }
+  .trade-tab-btn {
+    border: none; border-radius: 8px; padding: 7px 10px; font-weight: 800; font-size: 12.5px;
+    cursor: pointer; background: transparent; color: var(--muted); font-family: inherit;
+    transition: background 0.14s, color 0.14s;
+  }
+  .trade-tab-btn.active {
+    background: var(--oak-dark); color: var(--parchment);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+  }
+
+  /* Catan Universe Visual Dual-Tray Trade Table */
+  .trade-table {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+    margin-bottom: 9px;
+  }
+  .trade-tray {
+    background: #fff; border: 1.8px solid var(--parchment-edge); border-radius: 13px;
+    padding: 8px 9px; min-height: 82px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .trade-tray.active-give { border-color: rgba(191,59,50,0.65); }
+  .trade-tray.active-get { border-color: rgba(41,143,92,0.65); }
+  .tray-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; font-weight: 800; color: var(--ink);
+  }
+  .tray-clear {
+    background: none; border: none; color: var(--crimson); font-size: 10.5px; font-weight: 800;
+    cursor: pointer; padding: 0 3px; font-family: inherit;
+  }
+  .tray-cards {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 48px;
+  }
+  .tray-empty {
+    width: 100%; min-height: 46px; border: 1.5px dashed rgba(214,148,31,0.75);
+    border-radius: 9px; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 6px;
+  }
+  .tray-chip {
+    position: relative; width: 44px; height: 48px; border-radius: 9px; border: 1.4px solid rgba(255,255,255,0.78);
+    color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.22); transition: transform 0.1s;
+    font-family: inherit;
+  }
+  .tray-chip:hover { transform: scale(1.06); }
+  .tray-chip .em { font-size: 17px; line-height: 1; }
+  .tray-chip .cnt { font-size: 11.5px; font-weight: 900; }
+  .tray-chip .minus-dot {
+    position: absolute; top: -5px; right: -5px; width: 15px; height: 15px; border-radius: 50%;
+    background: var(--crimson); color: #fff; font-size: 10px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; border: 1px solid #fff;
+  }
+  .swap-emblem {
+    width: 32px; height: 32px; border-radius: 50%; background: var(--oak-dark);
+    color: #f2ba38; border: 1.5px solid #f2ba38; font-weight: 900; font-size: 15px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+
+  /* Catan Universe Direct Tap Resource Card Strip */
+  .tap-strip {
+    background: var(--parchment-warm); border: 1px solid var(--parchment-edge);
+    border-radius: 13px; padding: 8px 10px; margin-bottom: 9px;
+  }
+  .tap-strip-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; font-weight: 800; color: var(--ink); margin-bottom: 7px;
+  }
+  .tap-card-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px;
+  }
+  .tap-res-card {
+    position: relative;
+    border-radius: 12px;
+    border: 1.8px solid rgba(255,255,255,0.68);
+    padding: 7px 4px 6px;
+    min-height: 74px;
+    color: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.22);
+    transition: transform 0.12s, box-shadow 0.12s, opacity 0.14s, border-color 0.14s;
+    font-family: inherit;
+  }
+  .tap-res-card:hover:not(:disabled) {
+    transform: translateY(-3px) scale(1.04);
+    border-color: #ffe28a;
+    box-shadow: 0 7px 14px rgba(0,0,0,0.32);
+  }
+  .tap-res-card:active:not(:disabled) { transform: scale(0.96); }
+  .tap-res-card.selected {
+    border: 2.5px solid #ffe28a;
+    box-shadow: 0 0 0 2px rgba(242,186,56,0.35), 0 5px 12px rgba(0,0,0,0.28);
+  }
+  .tap-res-card:disabled { opacity: 0.34; cursor: not-allowed; filter: grayscale(0.35); box-shadow: none; }
+  .tap-res-card.dimmed { opacity: 0.56; }
+  .tap-res-card .em { font-size: 23px; line-height: 1.05; }
+  .tap-res-card .nm { font-size: 11px; font-weight: 900; }
+  .tap-res-card .sub {
+    font-size: 9.5px; font-weight: 800; background: rgba(0,0,0,0.26);
+    padding: 1px 6px; border-radius: 999px; white-space: nowrap;
+  }
+  .tap-res-card .sel-badge {
+    position: absolute; top: -6px; right: -5px;
+    background: #f2ba38; color: #26180c; border: 1.2px solid #fff;
+    border-radius: 999px; padding: 1px 6px; font-size: 10.5px; font-weight: 900;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  }
+
+  .pitch-input { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1.5px solid var(--parchment-edge); font-family: inherit; margin: 2px 0 9px; }
   .reply-card { background: #fff; border: 1px solid var(--parchment-edge); border-radius: 11px; padding: 9px; margin-top: 8px; font-size: 12.5px; }
   .cfg-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--parchment-warm); border-radius: 10px; margin-bottom: 7px; border: 1px solid var(--parchment-edge); }
   .cfg-select { padding: 4px 7px; border-radius: 7px; border: 1px solid var(--parchment-edge); background: var(--parchment); font-family: inherit; font-size: 12px; }
@@ -347,9 +575,9 @@
   <button class="btn" onclick="openConfigModal()" id="configBtn">⚙️ 席位配置</button>
 
   <div class="dice-box" id="diceBox" style="display:none;">
-    <div class="die" id="die1">3</div>
-    <div class="die" id="die2">4</div>
-    <strong id="diceSum" style="color:var(--oak-gold);font-size:12.5px;">= 7</strong>
+    <div id="die1Slot"></div>
+    <div id="die2Slot"></div>
+    <strong id="diceSum" style="color:var(--oak-gold);font-size:13px;">7</strong>
   </div>
   <button class="btn btn-violet" id="spectateBtn" onclick="toggleSpectate()">🤖 全AI观战</button>
   <button class="btn" onclick="startMatchWithConfig()">🎲 新海岛</button>
@@ -360,6 +588,26 @@
   <div class="left-col">
     <div class="board-frame">
       <canvas id="boardCanvas"></canvas>
+
+      <!-- Catan Universe Persistent Bottom-Right Twin-Dice Coaster -->
+      <div id="diceTrayWidget" onclick="onDiceTrayClick()">
+        <div class="dice-tray-pair" id="diceTrayPair"></div>
+        <div id="diceTrayLabel"></div>
+      </div>
+
+      <!-- Catan Universe Live Animated Center Dice Roll Showcase -->
+      <div id="diceStageOverlay">
+        <div class="dice-stage-head" id="diceStageHead"></div>
+        <div class="dice-stage-row">
+          <div id="diceStageDie1"></div>
+          <div id="diceStageDie2"></div>
+          <div class="dice-stage-sum" id="diceStageSumBox" style="display:none;">
+            <div class="num" id="diceStageSumNum">8</div>
+            <div class="eq" id="diceStageSumEq">3 + 5</div>
+          </div>
+        </div>
+        <div class="dice-stage-payouts" id="diceStagePayouts"></div>
+      </div>
     </div>
     <div class="dock">
       <div class="dock-row">
@@ -425,37 +673,79 @@
   </div>
 </div>
 
-<!-- Trade & Open-Ended AI Bidding Modal -->
+<!-- Catan Universe Style Direct-Tap Trade & Open-Ended AI Bidding Modal -->
 <div class="modal-backdrop" id="tradeModal">
   <div class="modal">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <h3 id="tradeTitle" style="margin:0;">⚖️ AI Agent 开放询价 &amp; 港口兑换</h3>
+      <h3 id="tradeTitle" style="margin:0;">⚖️ 海岛贸易与开放询价</h3>
       <button class="btn" onclick="closeTradeModal()">✕</button>
     </div>
-    <div id="tradeHandSummary" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;background:#fff;padding:7px 10px;border-radius:10px;border:1px solid var(--parchment-edge);margin-bottom:8px;font-size:12px;"></div>
-    <div id="tradeModeBanner" style="font-size:12px;font-weight:700;padding:8px 10px;border-radius:10px;background:rgba(214,148,31,0.16);border:1px solid rgba(214,148,31,0.45);margin-bottom:8px;"></div>
-    <div class="trade-grid">
-      <div class="trade-col">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <strong id="offerHdr" style="font-size:12.5px;">你给出（可留空）</strong>
-          <button class="btn" style="padding:2px 7px;font-size:10.5px;" onclick="clearTradeSide('off')" id="clearOffBtn">清空</button>
-        </div>
-        <div id="offerControls"></div>
-      </div>
-      <div class="trade-col">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <strong id="reqHdr" style="font-size:12.5px;">你换取（可留空）</strong>
-          <button class="btn" style="padding:2px 7px;font-size:10.5px;" onclick="clearTradeSide('req')" id="clearReqBtn">清空</button>
-        </div>
-        <div id="reqControls"></div>
-      </div>
+
+    <div class="trade-tabs">
+      <button class="trade-tab-btn active" id="tabPlayerTrade" onclick="switchTradeTab('player')">🤝 AI 玩家交易 / 开放询价</button>
+      <button class="trade-tab-btn" id="tabBankTrade" onclick="switchTradeTab('bank')">⚓ 港口 / 银行兑换</button>
     </div>
-    <input class="pitch-input" id="pitchInput" placeholder="输入外交话术，例如：谁有矿石？开个价吧，好商量！" />
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-green" style="flex:1" onclick="sendTradeProposal()" id="sendTradeBtn">📢 发起开放询价（让 AI 报价）</button>
-      <button class="btn btn-gold" onclick="quickBankTrade()" id="bankTradeBtn">⚓ 港口兑换</button>
+
+    <!-- Tab 1: Player / AI Open-Ended Direct-Tap Trade -->
+    <div id="playerTradePanel">
+      <div class="trade-table">
+        <div class="trade-tray" id="giveTrayBox">
+          <div class="tray-head">
+            <span id="offerHdr">📤 你给出（点撤回）</span>
+            <button class="tray-clear" onclick="clearTradeSide('off')" id="clearOffBtn">清空</button>
+          </div>
+          <div class="tray-cards" id="offerTrayCards"></div>
+        </div>
+        <div class="swap-emblem">⇄</div>
+        <div class="trade-tray" id="reqTrayBox">
+          <div class="tray-head">
+            <span id="reqHdr">📥 你换取（点撤回）</span>
+            <button class="tray-clear" onclick="clearTradeSide('req')" id="clearReqBtn">清空</button>
+          </div>
+          <div class="tray-cards" id="reqTrayCards"></div>
+        </div>
+      </div>
+
+      <div id="tradeModeBanner" style="font-size:11.5px;font-weight:700;padding:7px 10px;border-radius:10px;background:rgba(214,148,31,0.16);border:1px solid rgba(214,148,31,0.42);margin-bottom:9px;"></div>
+
+      <div class="tap-strip">
+        <div class="tap-strip-head">
+          <span id="giveStripTitle">👇 直接点击你的资源卡放入「你给出」</span>
+          <span id="giveStripTotal" style="color:var(--muted)"></span>
+        </div>
+        <div class="tap-card-grid" id="offerCardGrid"></div>
+      </div>
+
+      <div class="tap-strip">
+        <div class="tap-strip-head">
+          <span id="reqStripTitle">👇 直接点击想要的资源卡放入「你换取」</span>
+          <span id="reqStripHint" style="color:var(--emerald)">点一下 +1</span>
+        </div>
+        <div class="tap-card-grid" id="reqCardGrid"></div>
+      </div>
+
+      <input class="pitch-input" id="pitchInput" placeholder="外交话术（可选）：谁有矿石？开个价吧，好商量！" />
+      <button class="btn btn-green" style="width:100%;justify-content:center;padding:9px 14px;font-size:13px;" onclick="sendTradeProposal()" id="sendTradeBtn">📢 发起开放询价（让 AI 报价）</button>
+      <div id="tradeReplies"></div>
     </div>
-    <div id="tradeReplies"></div>
+
+    <!-- Tab 2: Harbor / Bank Direct-Tap Trade -->
+    <div id="bankTradePanel" style="display:none;">
+      <div class="trade-table" id="bankPreviewRow"></div>
+      <div class="tap-strip">
+        <div class="tap-strip-head">
+          <span id="bankGiveTitle">👇 点击要交出的资源（自动套用港口最优汇率）</span>
+        </div>
+        <div class="tap-card-grid" id="bankGiveGrid"></div>
+      </div>
+      <div class="tap-strip">
+        <div class="tap-strip-head">
+          <span id="bankGetTitle">👇 点击想换取的 1 张资源</span>
+        </div>
+        <div class="tap-card-grid" id="bankGetGrid"></div>
+      </div>
+      <button class="btn btn-green" style="width:100%;justify-content:center;padding:9px 14px;font-size:13px;" onclick="executeBankTradeTap()" id="bankExecBtn">⚓ 立即兑换</button>
+    </div>
   </div>
 </div>
 
@@ -702,9 +992,10 @@ function startMatchWithConfig() {
     robberHex: board.desertId,
     buildings: {}, roads: {},
     longestHolder: null, largestHolder: null,
-    buildMode: null, lastDice: null, targetVP: 10,
+    buildMode: null, lastDice: null, lastHexPayouts: {}, targetVP: 10,
     feed: []
   };
+  hideDiceStageImmediate();
 
   addFeed(
     null,
@@ -914,11 +1205,142 @@ function placeSetupRoad(eid) {
   scheduleAI();
 }
 
+// MARK: - Catan Universe Style 3x3 Pip Dice & Live Animated Roll Stage
+let diceRollInterval = null;
+let diceHideTimer = null;
+
+function hasPip(val, r, c) {
+  if (val === 1) return r === 1 && c === 1;
+  if (val === 2) return (r === 0 && c === 2) || (r === 2 && c === 0);
+  if (val === 3) return (r === 0 && c === 2) || (r === 1 && c === 1) || (r === 2 && c === 0);
+  if (val === 4) return (r === 0 || r === 2) && (c === 0 || c === 2);
+  if (val === 5) return ((r === 0 || r === 2) && (c === 0 || c === 2)) || (r === 1 && c === 1);
+  if (val === 6) return c === 0 || c === 2;
+  return false;
+}
+
+function makePipDieHTML(val, size, style, rotDeg) {
+  const v = Math.max(1, Math.min(6, val || 1));
+  const pad = Math.max(2, Math.round(size * 0.14));
+  const dot = Math.max(3, Math.round(size * (v === 1 ? 0.25 : 0.185)));
+  const isRedPip = (style === 'ivory' && (v === 1 || v === 4));
+  let cells = '';
+  for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 3; c++) {
+      cells += hasPip(v, r, c)
+        ? `<span class="pip-dot ${isRedPip ? 'red-pip' : ''}" style="width:${dot}px;height:${dot}px;"></span>`
+        : `<span></span>`;
+    }
+  }
+  const rotStyle = rotDeg ? `transform:rotate(${rotDeg}deg);` : '';
+  return `<div class="pip-die ${style}" style="width:${size}px;height:${size}px;padding:${pad}px;${rotStyle}">${cells}</div>`;
+}
+
+function hideDiceStageImmediate() {
+  if (diceRollInterval) { clearInterval(diceRollInterval); diceRollInterval = null; }
+  if (diceHideTimer) { clearTimeout(diceHideTimer); diceHideTimer = null; }
+  const el = document.getElementById('diceStageOverlay');
+  if (el) el.classList.remove('show', 'seven');
+}
+
+function playWoodDiceSound() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!window._isleAC) window._isleAC = new AC();
+    const ac = window._isleAC;
+    if (ac.state === 'suspended') ac.resume();
+    [0, 0.09, 0.19, 0.34, 0.48].forEach((delay, idx) => {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220 + idx * 55 + Math.random() * 80, ac.currentTime + delay);
+      osc.frequency.exponentialRampToValueAtTime(95, ac.currentTime + delay + 0.05);
+      gain.gain.setValueAtTime(idx === 4 ? 0.11 : 0.06, ac.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + delay + 0.06);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(ac.currentTime + delay);
+      osc.stop(ac.currentTime + delay + 0.065);
+    });
+  } catch (e) {}
+}
+
+function triggerDiceRollOverlay(roller, d1, d2, payoutsList) {
+  hideDiceStageImmediate();
+  const overlay = document.getElementById('diceStageOverlay');
+  const headEl = document.getElementById('diceStageHead');
+  const die1El = document.getElementById('diceStageDie1');
+  const die2El = document.getElementById('diceStageDie2');
+  const sumBox = document.getElementById('diceStageSumBox');
+  const sumNum = document.getElementById('diceStageSumNum');
+  const sumEq = document.getElementById('diceStageSumEq');
+  const payoutsEl = document.getElementById('diceStagePayouts');
+
+  const sum = d1 + d2;
+  headEl.innerHTML = `<span class="dot" style="background:${roller.color};width:10px;height:10px"></span><span>${roller.name} ${t('掷骰中...','rolling dice...')}</span>`;
+  sumBox.style.display = 'none';
+  payoutsEl.innerHTML = '';
+  overlay.classList.remove('seven');
+  overlay.classList.add('show');
+
+  let step = 0;
+  const tumble = () => {
+    const r1 = 1 + Math.floor(Math.random() * 6);
+    const r2 = 1 + Math.floor(Math.random() * 6);
+    const a1 = (step % 2 === 0 ? -18 : 16) + Math.round((Math.random() - 0.5) * 14);
+    const a2 = (step % 2 === 0 ? 20 : -15) + Math.round((Math.random() - 0.5) * 14);
+    die1El.innerHTML = makePipDieHTML(r1, 70, 'ivory', a1);
+    die2El.innerHTML = makePipDieHTML(r2, 70, 'crimson', a2);
+    step++;
+    if (step >= 7) {
+      clearInterval(diceRollInterval);
+      diceRollInterval = null;
+      // Land cleanly on exact rolled pip faces!
+      die1El.innerHTML = makePipDieHTML(d1, 70, 'ivory', -4);
+      die2El.innerHTML = makePipDieHTML(d2, 70, 'crimson', 4);
+      headEl.innerHTML = `<span class="dot" style="background:${roller.color};width:10px;height:10px"></span><span>${roller.name} ${t(`掷出了 ${sum} 点`, `rolled ${sum}`)}</span>`;
+
+      sumBox.style.display = 'block';
+      sumBox.className = 'dice-stage-sum' + (sum === 7 ? ' seven' : (sum === 6 || sum === 8 ? ' hot' : ''));
+      sumNum.textContent = sum;
+      sumEq.textContent = sum === 7 ? t('🏴‍☠️ 海盗!', '🏴‍☠️ BANDIT!') : `${d1} + ${d2}`;
+      if (sum === 7) overlay.classList.add('seven');
+
+      if (sum === 7) {
+        payoutsEl.innerHTML = `<span style="font-size:11.5px;font-weight:700;color:#ffd4c4">${t('超 7 张手牌须弃半，随后移动海盗封锁地块！','>7 cards discard half — move the Bandit!')}</span>`;
+      } else if (payoutsList.length) {
+        payoutsEl.innerHTML = payoutsList.slice(0, 6).map(ev =>
+          `<span class="payout-chip" style="background:${RES_META[ev.res].color}"><span class="dot" style="background:${ev.color};width:7px;height:7px"></span>${ev.name} +${ev.amt}${RES_META[ev.res].emoji}</span>`
+        ).join('');
+      } else {
+        payoutsEl.innerHTML = `<span style="font-size:11.5px;font-weight:700;color:rgba(246,239,224,0.8)">${t('本轮无地块产出资源','No resources produced this roll')}</span>`;
+      }
+
+      diceHideTimer = setTimeout(() => {
+        overlay.classList.remove('show');
+      }, 2200);
+    }
+  };
+
+  tumble();
+  diceRollInterval = setInterval(tumble, 72);
+}
+
+function onDiceTrayClick() {
+  if (!G || G.phase !== 'preRoll') return;
+  if (G.players[G.cur].isAI) return;
+  rollDice();
+}
+
 function rollDice() {
   if (G.phase !== 'preRoll') return;
   const d1 = 1 + Math.floor(Math.random()*6), d2 = 1 + Math.floor(Math.random()*6), sum = d1 + d2;
   G.lastDice = [d1, d2];
+  G.lastHexPayouts = {};
   const p = G.players[G.cur];
+  playWoodDiceSound();
+
+  let payoutsList = [];
   if (sum === 7) {
     G.players.forEach(pl => {
       const tc = totalCards(pl);
@@ -930,7 +1352,7 @@ function rollDice() {
         }
       }
     });
-    addFeed(p.id, p.name, p.color, t('掷出 7 点！海盗出没，请移动海盗。','Rolled 7! Move the Bandit.'), false, null);
+    addFeed(p.id, p.name, p.color, t(`掷出 7 点（${d1}+${d2}）！海盗出没，请移动海盗。`,`Rolled 7 (${d1}+${d2})! Move the Bandit.`), false, null);
     G.phase = 'movingRobber';
   } else {
     let notes = [];
@@ -942,14 +1364,18 @@ function rollDice() {
         if (!b) return;
         const amt = b.kind === 'city' ? 2 : 1;
         G.players[b.pid].res[r] += amt;
+        G.lastHexPayouts[h.id] = (G.lastHexPayouts[h.id] || 0) + amt;
+        payoutsList.push({ pid: b.pid, name: G.players[b.pid].name, color: G.players[b.pid].color, res: r, amt });
         notes.push(`${G.players[b.pid].name}+${amt}${RES_META[r].emoji}`);
       });
     });
-    addFeed(p.id, p.name, p.color, t(`掷出 ${sum} 点：${notes.length?notes.join(' · '):'本轮无产出'}`, `Rolled ${sum}: ${notes.length?notes.join(' · '):'No yield'}`), false, null);
+    addFeed(p.id, p.name, p.color, t(`掷出 ${sum} 点（${d1}+${d2}）：${notes.length?notes.join(' · '):'本轮无产出'}`, `Rolled ${sum} (${d1}+${d2}): ${notes.length?notes.join(' · '):'No yield'}`), false, null);
     G.phase = 'main';
   }
+  triggerDiceRollOverlay(p, d1, d2, payoutsList);
   renderAll();
-  scheduleAI();
+  // Give user a clear beat (~1.25s) to watch AI dice settle before AI builds/passes!
+  scheduleAI(p.isAI ? (includeHuman ? 1280 : 750) : null);
 }
 
 function moveRobber(hid) {
@@ -1001,10 +1427,11 @@ function endTurn() {
 
 const scoreVertex = vid => G.board.vertices[vid].hexes.reduce((s,h)=>s+(PIPS[G.board.hexes[h].num]||0)*2.5,0) + (G.board.vertices[vid].harbor ? 3.5 : 0);
 
-function scheduleAI() {
+function scheduleAI(delayOverride) {
   if (aiTimer) clearTimeout(aiTimer);
   if (!G || G.phase === 'gameOver' || !G.players[G.cur].isAI) return;
-  aiTimer = setTimeout(() => runAIStep(G.players[G.cur]), includeHuman ? 600 : 340);
+  const ms = (typeof delayOverride === 'number') ? delayOverride : (includeHuman ? 640 : 380);
+  aiTimer = setTimeout(() => runAIStep(G.players[G.cur]), ms);
 }
 
 function runAIStep(p) {
@@ -1066,22 +1493,52 @@ function runAIStep(p) {
   }
 }
 
-// MARK: - Open-Ended & Direct Trade Modal
+// MARK: - Catan Universe Style Direct-Tap Trade & Open-Ended AI Bidding Modal
 let pendingBids = {}; // aiId -> { give: bundle (AI gives), want: bundle (AI wants) }
+let tradeTab = 'player'; // 'player' | 'bank'
+let bankGiveRes = 'wood';
+let bankGetRes = 'ore';
 
 function openTradeModal() {
   tradeOffer = {wood:0,brick:0,wool:0,grain:0,ore:0};
   tradeReq = {wood:0,brick:0,wool:0,grain:0,ore:0};
   pendingBids = {};
+  tradeTab = 'player';
+  const me = G.players[0];
+  const afford = RES_LIST.find(r => me.res[r] >= bestRate(0, r));
+  bankGiveRes = afford || 'wood';
+  bankGetRes = RES_LIST.find(r => r !== bankGiveRes) || 'ore';
   document.getElementById('tradeReplies').innerHTML = '';
   renderTradeModal();
   document.getElementById('tradeModal').classList.add('open');
 }
 function closeTradeModal() { document.getElementById('tradeModal').classList.remove('open'); }
+function switchTradeTab(tab) { tradeTab = tab; renderTradeModal(); }
 function clearTradeSide(side) {
   if (side === 'off') tradeOffer = {wood:0,brick:0,wool:0,grain:0,ore:0};
   else tradeReq = {wood:0,brick:0,wool:0,grain:0,ore:0};
   renderTradeModal();
+}
+function addTradeOffer(r) {
+  const me = G.players[0];
+  if (tradeOffer[r] < me.res[r]) { tradeOffer[r]++; renderTradeModal(); }
+}
+function removeTradeOffer(r) {
+  if (tradeOffer[r] > 0) { tradeOffer[r]--; renderTradeModal(); }
+}
+function addTradeReq(r) {
+  if (tradeReq[r] < 4) { tradeReq[r]++; renderTradeModal(); }
+}
+function removeTradeReq(r) {
+  if (tradeReq[r] > 0) { tradeReq[r]--; renderTradeModal(); }
+}
+function selectBankGive(r) {
+  bankGiveRes = r;
+  if (bankGetRes === r) bankGetRes = RES_LIST.find(x => x !== r) || 'ore';
+  renderTradeModal();
+}
+function selectBankGet(r) {
+  if (r !== bankGiveRes) { bankGetRes = r; renderTradeModal(); }
 }
 function fmtBundle(bundle) {
   return RES_LIST.filter(r => (bundle[r]||0) > 0).map(r => `${bundle[r]}${RES_META[r].emoji}`).join(' ');
@@ -1089,58 +1546,144 @@ function fmtBundle(bundle) {
 
 function renderTradeModal() {
   const p = G.players[0];
-  document.getElementById('tradeTitle').textContent = t('⚖️ AI Agent 开放询价 & 港口兑换','⚖️ Open-Ended AI Trade & Harbor');
-  document.getElementById('offerHdr').textContent = t('你给出（可留空让对方报价）','You Offer (optional)');
-  document.getElementById('reqHdr').textContent = t('你换取（可留空让对方出价）','You Request (optional)');
-  document.getElementById('clearOffBtn').textContent = t('清空','Clear');
-  document.getElementById('clearReqBtn').textContent = t('清空','Clear');
-  document.getElementById('bankTradeBtn').textContent = t('⚓ 港口兑换','⚓ Harbor Trade');
+  document.getElementById('tradeTitle').textContent = t('⚖️ 海岛贸易与开放询价','⚖️ Island Trade & Open Bidding');
+  document.getElementById('tabPlayerTrade').textContent = t('🤝 AI 玩家交易 / 开放询价','🤝 AI Trade / Open Bids');
+  document.getElementById('tabBankTrade').textContent = t('⚓ 港口 / 银行兑换','⚓ Harbor / Bank');
+  document.getElementById('tabPlayerTrade').classList.toggle('active', tradeTab === 'player');
+  document.getElementById('tabBankTrade').classList.toggle('active', tradeTab === 'bank');
+  document.getElementById('playerTradePanel').style.display = tradeTab === 'player' ? 'block' : 'none';
+  document.getElementById('bankTradePanel').style.display = tradeTab === 'bank' ? 'block' : 'none';
 
-  document.getElementById('tradeHandSummary').innerHTML = `<strong>${t('📦 你当前持有：','📦 Your Hand:')}</strong>` +
-    RES_LIST.map(r => `<span class="cost-pill" style="background:${p.res[r]>0?RES_META[r].color:'#9a8c76'};font-size:11px;padding:2px 7px;">${RES_META[r].emoji}${RES_META[r][lang]} ×${p.res[r]}</span>`).join('');
+  if (tradeTab === 'player') {
+    document.getElementById('offerHdr').textContent = t('📤 你给出（点卡片撤回）','📤 YOU GIVE (tap undo)');
+    document.getElementById('reqHdr').textContent = t('📥 你换取（点卡片撤回）','📥 YOU GET (tap undo)');
+    document.getElementById('clearOffBtn').textContent = t('清空','Clear');
+    document.getElementById('clearReqBtn').textContent = t('清空','Clear');
+    document.getElementById('giveStripTitle').textContent = t('👇 直接点击你的资源卡放入「你给出」','👇 Tap Your Cards to Add to YOU GIVE');
+    document.getElementById('giveStripTotal').textContent = t(`手牌总计 🃏${totalCards(p)}`,`Hand: 🃏${totalCards(p)}`);
+    document.getElementById('reqStripTitle').textContent = t('👇 直接点击想要的资源卡放入「你换取」','👇 Tap Resources to Add to YOU GET');
+    document.getElementById('reqStripHint').textContent = t('点一下 +1','Tap +1');
 
-  const offSum = RES_LIST.reduce((s,r)=>s+tradeOffer[r],0);
-  const reqSum = RES_LIST.reduce((s,r)=>s+tradeReq[r],0);
-  const banner = document.getElementById('tradeModeBanner');
-  const sendBtn = document.getElementById('sendTradeBtn');
+    const offSum = RES_LIST.reduce((s,r)=>s+tradeOffer[r],0);
+    const reqSum = RES_LIST.reduce((s,r)=>s+tradeReq[r],0);
 
-  if (reqSum > 0 && offSum === 0) {
-    banner.textContent = t('📢 开放式求购模式：左侧留空，AI Agent 们将各自开价让你挑选！','📢 Open Request: Offer left empty — AI Agents will each propose their price!');
-    sendBtn.textContent = t('📢 发起开放求购（让 AI 各自报价）','📢 Ask AI Agents to Propose Deals');
-    sendBtn.disabled = false;
-  } else if (offSum > 0 && reqSum === 0) {
-    banner.textContent = t('📢 开放式出售模式：右侧留空，AI Agent 们会主动出价交换！','📢 Open Offer: Request left empty — AI Agents will bid for your cards!');
-    sendBtn.textContent = t('📢 发起开放出售（让 AI 各自出价）','📢 Invite AI Bids for Your Cards');
-    sendBtn.disabled = false;
-  } else if (offSum > 0 && reqSum > 0) {
-    banner.textContent = t('🤝 定向报价模式：清空任意一侧即可切换为「开放式询价」。','🤝 Direct Offer: Clear either side to switch to Open-Ended Bidding!');
-    sendBtn.textContent = t('📨 发送定向交易报价','📨 Send Direct Trade Offer');
-    sendBtn.disabled = false;
+    // Visual Dual-Tray Cards (Tap any chip to remove -1!)
+    document.getElementById('giveTrayBox').classList.toggle('active-give', offSum > 0);
+    document.getElementById('reqTrayBox').classList.toggle('active-get', reqSum > 0);
+    document.getElementById('clearOffBtn').style.display = offSum > 0 ? 'inline' : 'none';
+    document.getElementById('clearReqBtn').style.display = reqSum > 0 ? 'inline' : 'none';
+
+    const offItems = RES_LIST.filter(r => tradeOffer[r] > 0);
+    document.getElementById('offerTrayCards').innerHTML = offItems.length
+      ? offItems.map(r => `<button class="tray-chip" style="background:linear-gradient(155deg,${RES_META[r].top},${RES_META[r].bot})" onclick="removeTradeOffer('${r}')" title="${t('点击撤回 1 张','Click to remove 1')}"><span class="minus-dot">−</span><span class="em">${RES_META[r].emoji}</span><span class="cnt">×${tradeOffer[r]}</span></button>`).join('')
+      : `<div class="tray-empty">${t('？留空 = 开放求购<br>让 AI 主动报价','? Leave empty<br>for AI price bids')}</div>`;
+
+    const reqItems = RES_LIST.filter(r => tradeReq[r] > 0);
+    document.getElementById('reqTrayCards').innerHTML = reqItems.length
+      ? reqItems.map(r => `<button class="tray-chip" style="background:linear-gradient(155deg,${RES_META[r].top},${RES_META[r].bot})" onclick="removeTradeReq('${r}')" title="${t('点击撤回 1 张','Click to remove 1')}"><span class="minus-dot">−</span><span class="em">${RES_META[r].emoji}</span><span class="cnt">×${tradeReq[r]}</span></button>`).join('')
+      : `<div class="tray-empty">${t('？留空 = 开放出售<br>让 AI 主动出价','? Leave empty<br>for AI bids')}</div>`;
+
+    const banner = document.getElementById('tradeModeBanner');
+    const sendBtn = document.getElementById('sendTradeBtn');
+    if (reqSum > 0 && offSum === 0) {
+      banner.textContent = t('📢 开放式求购：你只点了「想要」的资源，发送后 AI Agent 们将各自开价让你挑选！','📢 Open Request: Only WANT selected — AI Agents will each propose their price!');
+      sendBtn.textContent = t('📢 发起开放求购（让 AI 各自报价）','📢 Ask AI Agents to Propose Deals');
+      sendBtn.disabled = false;
+    } else if (offSum > 0 && reqSum === 0) {
+      banner.textContent = t('📢 开放式出售：你只点了「给出」的资源，发送后 AI Agent 们会主动出价交换！','📢 Open Offer: Only GIVE selected — AI Agents will bid for your cards!');
+      sendBtn.textContent = t('📢 发起开放出售（让 AI 各自出价）','📢 Invite AI Bids for Your Cards');
+      sendBtn.disabled = false;
+    } else if (offSum > 0 && reqSum > 0) {
+      banner.textContent = t('🤝 定向交易：点下方卡片继续加牌，点桌面上的卡片撤回（清空任一侧即为开放询价）。','🤝 Direct Trade: Tap cards below to add, tap tray chips to undo (clear 1 side for Open Bid).');
+      sendBtn.textContent = t('📨 发送定向交易报价','📨 Send Direct Trade Offer');
+      sendBtn.disabled = false;
+    } else {
+      banner.textContent = t('💡 仿 Catan Universe 快捷交易：直接点击下方彩色资源卡即可加入！只选一侧即可发起开放询价。','💡 Catan-Style Quick Trade: Tap any resource card below! Fill just 1 side for Open Bidding.');
+      sendBtn.textContent = t('请直接点击下方资源卡开始交易','Tap Resource Cards Below to Trade');
+      sendBtn.disabled = true;
+    }
+
+    // Direct-Tap Strip A: Your Cards (Give +1)
+    document.getElementById('offerCardGrid').innerHTML = RES_LIST.map(r => {
+      const m = RES_META[r];
+      const rem = Math.max(0, p.res[r] - tradeOffer[r]);
+      const sel = tradeOffer[r];
+      return `<button class="tap-res-card ${sel>0?'selected':''}" ${rem<=0?'disabled':''}
+        style="background:linear-gradient(150deg,${m.top},${m.bot})" onclick="addTradeOffer('${r}')">
+        ${sel>0 ? `<span class="sel-badge">×${sel}</span>` : ''}
+        <span class="em">${m.emoji}</span>
+        <span class="nm">${m[lang]}</span>
+        <span class="sub">${t('余','Left')} ${rem}</span>
+      </button>`;
+    }).join('');
+
+    // Direct-Tap Strip B: Desired Cards (Request +1)
+    document.getElementById('reqCardGrid').innerHTML = RES_LIST.map(r => {
+      const m = RES_META[r];
+      const sel = tradeReq[r];
+      return `<button class="tap-res-card ${sel>0?'selected':''}" ${sel>=4?'disabled':''}
+        style="background:linear-gradient(150deg,${m.top},${m.bot})" onclick="addTradeReq('${r}')">
+        ${sel>0 ? `<span class="sel-badge">×${sel}</span>` : ''}
+        <span class="em">${m.emoji}</span>
+        <span class="nm">${m[lang]}</span>
+        <span class="sub">${sel>0 ? t(`想要 ×${sel}`,`Want ×${sel}`) : t('点 +1','Tap +1')}</span>
+      </button>`;
+    }).join('');
   } else {
-    banner.textContent = t('💡 只需填写「你换取」或「你给出」任意一侧，即可发起开放式询价，让 AI 主动报价！','💡 Fill just ONE side (what you want OR what you offer) and let AI Agents propose the other side!');
-    sendBtn.textContent = t('请先选择至少 1 项资源','Select at least 1 resource');
-    sendBtn.disabled = true;
-  }
+    // Tab 2: Catan Universe Direct-Tap Harbor / Bank Trade
+    const rate = bestRate(0, bankGiveRes);
+    const have = p.res[bankGiveRes];
+    const canExec = (bankGiveRes !== bankGetRes && have >= rate);
+    const gm = RES_META[bankGiveRes], rm = RES_META[bankGetRes];
 
-  const buildCtrl = (obj, cid, isOff) => {
-    document.getElementById(cid).innerHTML = RES_LIST.map(r => `
-      <div class="trade-row">
-        <span><span class="cost-pill" style="background:${RES_META[r].color}">${RES_META[r].emoji} ${RES_META[r][lang]}</span> ${isOff?`<small style="color:var(--muted)">(${p.res[r]})</small>`:''}</span>
-        <div class="stepper">
-          <button class="step-btn" onclick="stepTrade('${isOff?'off':'req'}','${r}',-1)">-</button>
-          <strong style="width:18px;text-align:center">${obj[r]}</strong>
-          <button class="step-btn" onclick="stepTrade('${isOff?'off':'req'}','${r}',1)">+</button>
-        </div>
-      </div>`).join('');
-  };
-  buildCtrl(tradeOffer, 'offerControls', true);
-  buildCtrl(tradeReq, 'reqControls', false);
-}
-function stepTrade(k, r, d) {
-  const p = G.players[0];
-  if (k==='off') tradeOffer[r] = Math.max(0, Math.min(p.res[r], tradeOffer[r]+d));
-  else tradeReq[r] = Math.max(0, Math.min(3, tradeReq[r]+d));
-  renderTradeModal();
+    document.getElementById('bankGiveTitle').textContent = t('👇 直接点击要交出的资源（自动套用港口最优汇率）','👇 Tap Resource to GIVE (Best Harbor Rate Applied)');
+    document.getElementById('bankGetTitle').textContent = t('👇 直接点击想换取的 1 张资源','👇 Tap 1 Resource to RECEIVE');
+
+    document.getElementById('bankPreviewRow').innerHTML = `
+      <div class="trade-tray active-give" style="align-items:center;justify-content:center;text-align:center;min-height:66px">
+        <div style="font-size:21px;font-weight:900">${rate}× ${gm.emoji}</div>
+        <div style="font-size:11px;font-weight:800;color:${have>=rate?'var(--emerald)':'var(--crimson)'}">${gm[lang]} · ${t(`持有 ${have}`,`Have ${have}`)} (${rate}:1)</div>
+      </div>
+      <div class="swap-emblem">⇄</div>
+      <div class="trade-tray active-get" style="align-items:center;justify-content:center;text-align:center;min-height:66px">
+        <div style="font-size:21px;font-weight:900">1× ${rm.emoji}</div>
+        <div style="font-size:11px;font-weight:800;color:var(--ink)">${rm[lang]}</div>
+      </div>
+    `;
+
+    document.getElementById('bankGiveGrid').innerHTML = RES_LIST.map(r => {
+      const m = RES_META[r];
+      const rr = bestRate(0, r);
+      const hv = p.res[r];
+      const selected = (bankGiveRes === r);
+      const afford = hv >= rr;
+      return `<button class="tap-res-card ${selected?'selected':''} ${!afford?'dimmed':''}"
+        style="background:linear-gradient(150deg,${m.top},${m.bot})" onclick="selectBankGive('${r}')">
+        ${selected ? `<span class="sel-badge">${rr}:1</span>` : ''}
+        <span class="em">${m.emoji}</span>
+        <span class="nm">${m[lang]}</span>
+        <span class="sub">${hv}/${rr} (${rr}:1)</span>
+      </button>`;
+    }).join('');
+
+    document.getElementById('bankGetGrid').innerHTML = RES_LIST.map(r => {
+      const m = RES_META[r];
+      const selected = (bankGetRes === r);
+      return `<button class="tap-res-card ${selected?'selected':''}" ${r===bankGiveRes?'disabled':''}
+        style="background:linear-gradient(150deg,${m.top},${m.bot})" onclick="selectBankGet('${r}')">
+        ${selected ? `<span class="sel-badge">+1</span>` : ''}
+        <span class="em">${m.emoji}</span>
+        <span class="nm">${m[lang]}</span>
+        <span class="sub">${selected ? t('已选','Picked') : t('点选','Pick')}</span>
+      </button>`;
+    }).join('');
+
+    const execBtn = document.getElementById('bankExecBtn');
+    execBtn.disabled = !canExec;
+    execBtn.textContent = canExec
+      ? t(`⚓ 立即兑换：${rate}${gm.emoji} → 1${rm.emoji}`, `⚓ Trade Now: ${rate}${gm.emoji} → 1${rm.emoji}`)
+      : t(`需要至少 ${rate} 张${gm.zh}（当前持有 ${have} 张）`, `Need ${rate} ${gm.en} (Have ${have})`);
+  }
 }
 
 function sendTradeProposal() {
@@ -1166,17 +1709,14 @@ function sendTradeProposal() {
     card.className = 'reply-card';
 
     if (mode === 'openRequest') {
-      // Human only specified what they WANT; AI proposes what it wants in exchange!
       const canGive = RES_LIST.every(r => ai.res[r] >= tradeReq[r]);
       if (!canGive) {
         const msg = t('我手头正好没有你要的这批货，爱莫能助。','I don’t have those resources on hand right now.');
         addFeed(ai.id, ai.name, ai.color, msg, true, t('库存不足，无法提供求购资源。','Insufficient stock for open request.'));
         card.innerHTML = `<strong>${ai.avatar} ${ai.name}</strong> <small style="color:var(--muted)">🃏${totalCards(ai)}</small><div style="margin:4px 0">“${msg}”</div><span style="color:var(--muted);font-size:11px">${t('无货婉拒','No stock')}</span>`;
       } else {
-        // Persona-varied asking price (1:1 for fair/diplomats, +1 if human is leading or hardliner)
         const hardliner = (idx % 3 === 2) || visibleVP(0) >= G.targetVP - 3;
         const askCount = Math.max(1, reqSum + (hardliner && idx !== 1 ? 1 : 0));
-        // Pick resources AI has least of (excluding what AI is giving), preferring what human actually holds
         const wantedOrder = RES_LIST.filter(r => !tradeReq[r]).sort((a,b) => ai.res[a] - ai.res[b]);
         const aiWants = {wood:0,brick:0,wool:0,grain:0,ore:0};
         let rem = askCount;
@@ -1201,7 +1741,6 @@ function sendTradeProposal() {
           <button class="btn ${iCanPay?'btn-green':''}" ${iCanPay?'':'disabled'} onclick="acceptBid(${ai.id})">${iCanPay ? t('接受 '+ai.name+' 的报价并成交','Accept '+ai.name+'’s Deal') : t('你的手牌不足（需 '+fmtBundle(aiWants)+'）','Need '+fmtBundle(aiWants))}</button>`;
       }
     } else if (mode === 'openOffer') {
-      // Human only specified what they OFFER; AI bids spare cards in exchange!
       const spares = RES_LIST.filter(r => !tradeOffer[r] && ai.res[r] > 0).sort((a,b) => ai.res[b] - ai.res[a]);
       if (!spares.length) {
         const msg = t('我现在手里没有闲余资源可以出价，先观望一下。','No spare cards to bid right now — I’ll pass.');
@@ -1229,7 +1768,6 @@ function sendTradeProposal() {
           <button class="btn btn-green" onclick="acceptBid(${ai.id})">${t('接受 '+ai.name+' 的出价并成交','Accept '+ai.name+'’s Bid')}</button>`;
       }
     } else {
-      // Direct Fixed Offer
       const canGive = RES_LIST.every(r => ai.res[r] >= tradeReq[r]);
       const ok = canGive && (offSum >= reqSum) && (visibleVP(0) < 8 || offSum > reqSum);
       const msg = !canGive
@@ -1262,14 +1800,13 @@ function acceptBid(aiId) {
   renderAll();
 }
 
-function quickBankTrade() {
+function executeBankTradeTap() {
   const me = G.players[0];
-  const give = RES_LIST.find(r => me.res[r] >= bestRate(0, r));
-  const want = RES_LIST.find(r => tradeReq[r] > 0 && r !== give);
-  if (!give || !want) { alert(t('需持有足够同种资源（4张或港口2/3张）并在右侧选1种目标资源。','Hold enough of 1 resource (4, or 2/3 at harbor) and pick 1 desired resource on the right.')); return; }
-  const rate = bestRate(0, give);
-  me.res[give] -= rate; me.res[want]++;
-  addFeed(0, me.name, me.color, t(`港口兑换 ${rate}${RES_META[give].emoji} → 1${RES_META[want].emoji}。`, `Harbor traded ${rate}${RES_META[give].emoji} → 1${RES_META[want].emoji}.`), false, null);
+  const rate = bestRate(0, bankGiveRes);
+  if (bankGiveRes === bankGetRes || me.res[bankGiveRes] < rate) return;
+  me.res[bankGiveRes] -= rate;
+  me.res[bankGetRes]++;
+  addFeed(0, me.name, me.color, t(`港口兑换 ${rate}${RES_META[bankGiveRes].emoji} → 1${RES_META[bankGetRes].emoji}。`, `Harbor traded ${rate}${RES_META[bankGiveRes].emoji} → 1${RES_META[bankGetRes].emoji}.`), false, null);
   closeTradeModal();
   renderAll();
 }
@@ -1303,12 +1840,40 @@ function renderAll() {
   document.getElementById('phaseBanner').textContent = pm[G.phase];
 
   if (G.lastDice) {
+    const sum = G.lastDice[0] + G.lastDice[1];
     document.getElementById('diceBox').style.display = 'flex';
-    document.getElementById('die1').textContent = G.lastDice[0];
-    document.getElementById('die2').textContent = G.lastDice[1];
-    document.getElementById('diceSum').textContent = '= ' + (G.lastDice[0]+G.lastDice[1]);
+    document.getElementById('die1Slot').innerHTML = makePipDieHTML(G.lastDice[0], 26, 'ivory', 0);
+    document.getElementById('die2Slot').innerHTML = makePipDieHTML(G.lastDice[1], 26, 'crimson', 0);
+    const sumEl = document.getElementById('diceSum');
+    sumEl.textContent = sum;
+    sumEl.style.color = sum === 7 ? '#ff7066' : ((sum === 6 || sum === 8) ? '#ffad5c' : 'var(--oak-gold)');
   } else {
     document.getElementById('diceBox').style.display = 'none';
+  }
+
+  // Catan Universe Persistent Bottom-Right Twin-Dice Coaster
+  const inSetup = (G.phase === 'setupSettlement' || G.phase === 'setupRoad');
+  const trayEl = document.getElementById('diceTrayWidget');
+  if (!inSetup) {
+    const canHumanRoll = (G.phase === 'preRoll' && !p.isAI);
+    const d1 = G.lastDice ? G.lastDice[0] : 3;
+    const d2 = G.lastDice ? G.lastDice[1] : 4;
+    trayEl.style.display = 'flex';
+    trayEl.classList.toggle('can-roll', canHumanRoll);
+    document.getElementById('diceTrayPair').innerHTML =
+      makePipDieHTML(d1, 42, 'ivory', canHumanRoll ? -6 : -3) +
+      makePipDieHTML(d2, 42, 'crimson', canHumanRoll ? 6 : 3);
+    if (canHumanRoll) {
+      document.getElementById('diceTrayLabel').innerHTML = `<div class="dice-tray-cta">🎲 ${t('点此掷骰','TAP TO ROLL')}</div>`;
+    } else if (G.lastDice) {
+      const s = d1 + d2;
+      const col = s === 7 ? '#ff7066' : ((s === 6 || s === 8) ? '#ffad5c' : '#f2ba38');
+      document.getElementById('diceTrayLabel').innerHTML = `<div class="dice-tray-sum"><span>${t('点数','Roll')}</span><strong style="font-size:15px;color:${col}">${s}</strong></div>`;
+    } else {
+      document.getElementById('diceTrayLabel').innerHTML = '';
+    }
+  } else {
+    trayEl.style.display = 'none';
   }
 
   // Crystal-Clear Player Inventory Panel + 5 Large Color-Coded Resource Cards!
@@ -1615,6 +2180,31 @@ function drawBoard() {
     ctx.fillStyle = '#f2ba38'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(vx, vy, Math.max(7, R*(isHov?0.18:0.15)), 0, Math.PI*2); ctx.fill(); ctx.stroke();
   });
+
+  // Catan Universe Style Floating Harvest Badges on Rolled Yielding Hexes
+  if (G.lastHexPayouts) {
+    Object.entries(G.lastHexPayouts).forEach(([hid, amt]) => {
+      if (!amt) return;
+      const h = G.board.hexes[Number(hid)];
+      const res = h && TERRAIN_META[h.terrain].res;
+      if (!res) return;
+      const [hx, hy] = toXY(h.cx, h.cy);
+      const bx = hx, by = hy - R * 0.56;
+      const label = `+${amt} ${RES_META[res].emoji}`;
+      ctx.font = `900 ${Math.max(11, R*0.23)}px -apple-system,sans-serif`;
+      const tw = ctx.measureText(label).width;
+      const pw = tw + 14, ph = Math.max(20, R*0.36);
+      ctx.fillStyle = RES_META[res].color;
+      ctx.strokeStyle = '#f2ba38';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(bx - pw/2, by - ph/2, pw, ph, ph/2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx, by + 0.5);
+    });
+  }
 }
 
 // MARK: - Live Canvas Hover Inspection (Vertex -> Harbor -> Hex priority!)

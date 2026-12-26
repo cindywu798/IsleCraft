@@ -149,6 +149,29 @@ public struct ContentView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topLeading)))
                     }
 
+                    // Catan Universe Style Persistent Bottom-Right Twin-Dice Coaster
+                    if !engine.isInSetup && engine.incomingAITradeOffer == nil {
+                        VStack {
+                            Spacer()
+                            HStack {
+                                Spacer()
+                                CatanDiceTrayWidget(engine: engine) {
+                                    _ = engine.rollDice()
+                                }
+                                .padding(.trailing, 14)
+                                .padding(.bottom, 14)
+                            }
+                        }
+                    }
+
+                    // Catan Universe Style Live Animated Center Dice Roll Showcase
+                    VStack {
+                        Spacer()
+                        DiceRollStageOverlay(engine: engine)
+                        Spacer()
+                    }
+                    .allowsHitTesting(false)
+
                     // Incoming AI Trade Offer Banner
                     if let incomingOffer = engine.incomingAITradeOffer {
                         VStack {
@@ -219,6 +242,27 @@ public struct ContentView: View {
                         .padding(.top, 8)
                         .allowsHitTesting(false)
                 }
+                if !engine.isInSetup && engine.incomingAITradeOffer == nil {
+                    VStack {
+                        Spacer()
+                        HStack {
+                            Spacer()
+                            CatanDiceTrayWidget(engine: engine) {
+                                _ = engine.rollDice()
+                            }
+                            .scaleEffect(0.85, anchor: .bottomTrailing)
+                            .padding(.trailing, 8)
+                            .padding(.bottom, 8)
+                        }
+                    }
+                }
+                VStack {
+                    Spacer()
+                    DiceRollStageOverlay(engine: engine)
+                        .scaleEffect(0.88)
+                    Spacer()
+                }
+                .allowsHitTesting(false)
             }
             .frame(maxHeight: .infinity)
 

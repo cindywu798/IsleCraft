@@ -16,7 +16,10 @@ public final class GameEngine: ObservableObject {
     @Published public private(set) var devDeck: [DevCardType] = []
     @Published public private(set) var devCardPlayedThisTurn: Bool = false
     @Published public private(set) var lastDice: (Int, Int)? = nil
+    @Published public private(set) var diceRollEventId: Int = 0
+    @Published public private(set) var lastRollPlayerId: Int? = nil
     @Published public private(set) var lastPayouts: [RollPayoutEvent] = []
+    @Published public private(set) var lastPayoutHexAmounts: [Int: Int] = [:]
     @Published public private(set) var longestRoadHolderId: Int? = nil
     @Published public private(set) var largestArmyHolderId: Int? = nil
     @Published public private(set) var targetVP: Int = 10
@@ -139,7 +142,10 @@ public final class GameEngine: ObservableObject {
         self.devDeck.shuffle(using: &self.rng)
         self.devCardPlayedThisTurn = false
         self.lastDice = nil
+        self.diceRollEventId = 0
+        self.lastRollPlayerId = nil
         self.lastPayouts = []
+        self.lastPayoutHexAmounts = [:]
         self.longestRoadHolderId = nil
         self.largestArmyHolderId = nil
         self.buildToolMode = .none
@@ -336,13 +342,16 @@ public final class GameEngine: ObservableObject {
         let d1 = forcedRoll?.0 ?? Int.random(in: 1...6, using: &rng)
         let d2 = forcedRoll?.1 ?? Int.random(in: 1...6, using: &rng)
         let total = d1 + d2
+        let pid = currentPlayerIndex
         lastDice = (d1, d2)
+        lastRollPlayerId = pid
         lastPayouts = []
+        lastPayoutHexAmounts = [:]
         buildToolMode = .none
         triggerSound(.diceRoll)
 
-        let pid = currentPlayerIndex
         if total == 7 {
+            diceRollEventId += 1
             appendFeed(
                 speakerId: pid,
                 speakerName: players[pid].name,
@@ -372,6 +381,7 @@ public final class GameEngine: ObservableObject {
 
         // Standard resource production
         var payoutsByPlayer: [Int: [ResourceType: Int]] = [:]
+        var hexAmounts: [Int: Int] = [:]
         for hex in board.hexes where hex.numberToken == total && hex.id != robberHexId {
             guard let res = hex.terrain.resource else { continue }
             for vid in hex.vertexIds {
@@ -379,6 +389,7 @@ public final class GameEngine: ObservableObject {
                 let amount = b.kind == .city ? 2 : 1
                 players[b.playerId].resources[res, default: 0] += amount
                 payoutsByPlayer[b.playerId, default: [:]][res, default: 0] += amount
+                hexAmounts[hex.id, default: 0] += amount
             }
         }
 
@@ -391,6 +402,8 @@ public final class GameEngine: ObservableObject {
             }
         }
         lastPayouts = events
+        lastPayoutHexAmounts = hexAmounts
+        diceRollEventId += 1
 
         let payoutSummary: String
         if payoutsByPlayer.isEmpty {

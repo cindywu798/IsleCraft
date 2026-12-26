@@ -303,6 +303,8 @@ public final class AgentOrchestrator: ObservableObject {
             _ = engine.placeSetupRoad(edgeId: eid)
         case .rollDice:
             _ = engine.rollDice()
+            let dicePauseNs: UInt64 = engine.agentSpeed == .fast ? 450_000_000 : 950_000_000
+            try? await Task.sleep(nanoseconds: dicePauseNs)
         case .discard(let cards):
             _ = engine.submitDiscard(playerId: actorId, cards: cards)
         case .moveRobber(let hid):

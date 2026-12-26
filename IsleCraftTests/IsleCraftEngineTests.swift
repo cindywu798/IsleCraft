@@ -274,7 +274,13 @@ final class IsleCraftEngineTests: XCTestCase {
             default: break
             }
         }
+        let beforeRollId = engine.diceRollEventId
+        let rollerId = engine.currentPlayerIndex
         _ = engine.rollDice(forcedRoll: (3, 3))
+        XCTAssertEqual(engine.diceRollEventId, beforeRollId + 1)
+        XCTAssertEqual(engine.lastRollPlayerId, rollerId)
+        XCTAssertEqual(engine.lastDice?.0, 3)
+        XCTAssertEqual(engine.lastDice?.1, 3)
 
         // Verify TradeOffer.isValid & mode for open-ended inquiries
         let openReq = TradeOffer(fromPlayerId: 0, targetPlayerId: nil, offering: [:], requesting: [.wood: 1])
