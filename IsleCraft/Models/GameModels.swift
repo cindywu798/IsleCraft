@@ -878,3 +878,40 @@ public struct RobberStealEvent: Identifiable, Equatable, Sendable {
         self.hexId = hexId
     }
 }
+
+public struct DevCardPlayEvent: Identifiable, Equatable, Sendable {
+    public let id: UUID
+    public let playerId: Int
+    public let cardType: DevCardType
+    public let detailZh: String
+    public let detailEn: String
+    public let affectedResource: ResourceType?
+    public let secondaryResource: ResourceType?
+    public let totalGainCount: Int
+    public let victimLosses: [Int: Int] // victimPlayerId -> count lost (Monopoly)
+    public let claimedLargestArmy: Bool
+
+    public init(
+        id: UUID = UUID(),
+        playerId: Int,
+        cardType: DevCardType,
+        detailZh: String,
+        detailEn: String,
+        affectedResource: ResourceType? = nil,
+        secondaryResource: ResourceType? = nil,
+        totalGainCount: Int = 0,
+        victimLosses: [Int: Int] = [:],
+        claimedLargestArmy: Bool = false
+    ) {
+        self.id = id
+        self.playerId = playerId
+        self.cardType = cardType
+        self.detailZh = detailZh
+        self.detailEn = detailEn
+        self.affectedResource = affectedResource
+        self.secondaryResource = secondaryResource
+        self.totalGainCount = totalGainCount
+        self.victimLosses = victimLosses
+        self.claimedLargestArmy = claimedLargestArmy
+    }
+}

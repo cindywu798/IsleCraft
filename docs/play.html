@@ -253,6 +253,91 @@
   }
   .inc-bundle small { font-size: 10px; font-weight: 800; }
   .inc-bundle strong { font-size: 13.5px; font-weight: 900; }
+
+  /* Catan Universe Style Prominent Framed Played Functional Card Reveal (Top-Left Open Ocean) */
+  #devCardShowcase {
+    position: absolute;
+    left: 14px;
+    top: 48px;
+    z-index: 23;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-18px) scale(0.88);
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1.25, 0.36, 1);
+    width: 215px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    border: 2.6px solid #f2ba38;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.58), inset 0 0 0 3px rgba(255,255,255,0.22);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    text-align: center;
+    color: #fff;
+  }
+  #devCardShowcase.show {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  .dc-actor {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(0,0,0,0.38); padding: 2px 9px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 900; color: #f2ba38;
+  }
+  .dc-medallion {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: rgba(255,255,255,0.16); border: 2px solid rgba(242,186,56,0.9);
+    display: flex; align-items: center; justify-content: center; font-size: 32px;
+  }
+  .dc-title { font-size: 15.5px; font-weight: 900; letter-spacing: 0.4px; }
+  .dc-detail {
+    font-size: 11px; font-weight: 700; color: var(--parchment);
+    background: rgba(0,0,0,0.28); padding: 4px 8px; border-radius: 8px; line-height: 1.35;
+  }
+  .dc-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+
+  /* Visible Functional Cards right on the Bottom Dock (Catan Universe Style) */
+  .dev-hand-strip {
+    display: none; align-items: center; gap: 5px;
+    padding-left: 8px; border-left: 1.5px solid var(--parchment-edge);
+    max-width: 215px; overflow-x: auto;
+  }
+  .dev-hand-strip.has-cards { display: flex; }
+  .dev-mini-card {
+    position: relative;
+    min-width: 56px; height: 68px; border-radius: 11px; padding: 4px 4px;
+    border: 1.5px solid rgba(255,255,255,0.52);
+    background: linear-gradient(145deg, #8648c7, #4d2280);
+    color: #fff; cursor: pointer; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    font-family: inherit; transition: transform 0.13s, box-shadow 0.13s;
+    box-shadow: 0 3px 7px rgba(0,0,0,0.24);
+  }
+  .dev-mini-card.vp-card {
+    background: linear-gradient(145deg, #c98f22, #7a4f0f);
+  }
+  .dev-mini-card.playable {
+    border: 2.2px solid #f2ba38;
+    box-shadow: 0 0 10px rgba(242,186,56,0.55);
+  }
+  .dev-mini-card.playable:hover { transform: translateY(-4px) scale(1.06); }
+  .dev-mini-card.locked { opacity: 0.68; }
+  .dev-mini-card .em { font-size: 18px; line-height: 1; }
+  .dev-mini-card .nm { font-size: 9px; font-weight: 800; white-space: nowrap; }
+  .dev-mini-card .tag {
+    font-size: 8px; font-weight: 900; padding: 1px 5px; border-radius: 999px;
+    background: rgba(0,0,0,0.34); color: #fff;
+  }
+  .dev-mini-card.playable .tag { background: #f2ba38; color: #26180c; }
+  .dev-sb-badge {
+    background: #f2ba38; color: #26180c; font-size: 8.5px; font-weight: 900;
+    padding: 1px 5px; border-radius: 999px;
+  }
+  .dev-sb-mono-gain {
+    background: var(--violet); color: #fff; font-size: 9px; font-weight: 900;
+    padding: 1px 5px; border-radius: 999px;
+  }
   .btn {
     border: 1.2px solid rgba(204,155,92,0.75);
     border-radius: 9px;
@@ -631,6 +716,9 @@
       <!-- Slim Non-Blocking Top-Edge Ocean Toast (Robber Steals & Roll Payouts) -->
       <div id="topOceanToast"></div>
 
+      <!-- Catan Universe Style Framed Played Functional Card Reveal (Top-Left Open Ocean) -->
+      <div id="devCardShowcase"></div>
+
       <!-- Catan Universe Persistent Bottom-Right Twin-Dice Coaster (tumbles in-place!) -->
       <div id="diceTrayWidget" onclick="onDiceTrayClick()">
         <div class="dice-tray-roller" id="diceTrayRoller"></div>
@@ -645,6 +733,7 @@
       <div class="dock-row">
         <div class="inv-header" id="invHeader"></div>
         <div class="res-chips" id="handChips"></div>
+        <div class="dev-hand-strip" id="devHandChips"></div>
         <div class="spacer"></div>
         <div id="turnButtons" style="display:flex;gap:7px;flex-wrap:wrap;"></div>
       </div>
@@ -843,6 +932,20 @@
   </div>
 </div>
 
+<!-- Functional Card Resource Picker Modal (Year of Plenty / Monopoly) -->
+<div class="modal-backdrop" id="devCardActionModal">
+  <div class="modal" style="max-width:460px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3 id="devActionTitle" style="margin:0;">✨ 打出功能牌</h3>
+      <button class="btn" onclick="closeDevCardActionModal()">✕</button>
+    </div>
+    <div id="devActionSub" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></div>
+    <div class="tap-card-grid" id="devActionGrid"></div>
+    <div id="devActionPicked" style="margin-top:10px;font-size:12.5px;font-weight:800;text-align:center;"></div>
+    <button class="btn btn-green" id="devActionConfirmBtn" style="width:100%;justify-content:center;margin-top:10px;padding:9px;" onclick="confirmDevCardAction()">✅ 确认打出</button>
+  </div>
+</div>
+
 <script>
 const RES_LIST = ['wood','brick','wool','grain','ore'];
 const RES_META = {
@@ -885,6 +988,7 @@ let G = null;
 let aiTimer = null;
 let hoveredHexId = null;
 let hoveredVertexId = null;
+let hoveredEdgeId = null;
 let hoveredHarborIdx = null;
 let tradeOffer = {wood:0,brick:0,wool:0,grain:0,ore:0};
 let tradeReq = {wood:0,brick:0,wool:0,grain:0,ore:0};
@@ -1056,7 +1160,7 @@ function startMatchWithConfig() {
       badge: 'YOU',
       style: t('人类指挥官', 'Human Commander'),
       res: {wood:0,brick:0,wool:0,grain:0,ore:0},
-      sett:0, city:0, road:0, knights:0, vpCards:0, longest:0
+      sett:0, city:0, road:0, knights:0, vpCards:0, longest:0, devCards: []
     });
   }
 
@@ -1071,13 +1175,20 @@ function startMatchWithConfig() {
       badge: pSpec.badge,
       style: lang === 'zh' ? pSpec.styleZh : pSpec.styleEn,
       res: {wood:0,brick:0,wool:0,grain:0,ore:0},
-      sett:0, city:0, road:0, knights:0, vpCards:0, longest:0
+      sett:0, city:0, road:0, knights:0, vpCards:0, longest:0, devCards: []
     });
     colorIdx++;
   }
 
   const fwd = players.map(p => p.id);
   const setupOrder = [...fwd, ...[...fwd].reverse()];
+  const devDeck = [
+    ...Array(14).fill('knight'),
+    ...Array(5).fill('victoryPoint'),
+    ...Array(2).fill('roadBuilding'),
+    ...Array(2).fill('yearOfPlenty'),
+    ...Array(2).fill('monopoly')
+  ].sort(() => Math.random() - 0.5);
 
   G = {
     board, players,
@@ -1085,9 +1196,10 @@ function startMatchWithConfig() {
     cur: setupOrder[0], turn: 0, phase: 'setupSettlement', anchorV: null,
     robberHex: board.desertId,
     buildings: {}, roads: {},
+    devDeck, devPlayedThisTurn: false, freeRoadsLeft: 0, returnToPreRollAfterRobber: false,
     longestHolder: null, largestHolder: null,
     buildMode: null, lastDice: null, lastRollPlayerId: null, lastHexPayouts: {}, lastRobberSteal: null,
-    incomingAITrade: null, aiProposedThisTurn: false, targetVP: 10,
+    lastDevCardPlay: null, incomingAITrade: null, aiProposedThisTurn: false, targetVP: 10,
     feed: []
   };
   resetDiceAndToastTimers();
@@ -1095,6 +1207,10 @@ function startMatchWithConfig() {
   if (rvm) rvm.classList.remove('open');
   const ctm = document.getElementById('counterTradeModal');
   if (ctm) ctm.classList.remove('open');
+  const dcm = document.getElementById('devCardActionModal');
+  if (dcm) dcm.classList.remove('open');
+  const dcs = document.getElementById('devCardShowcase');
+  if (dcs) dcs.classList.remove('show');
 
   addFeed(
     null,
@@ -1566,7 +1682,9 @@ function executeRobberSteal(thiefId, victimId, hid) {
     );
     showRobberStealToast(G.lastRobberSteal);
   }
-  G.phase = 'main';
+  G.phase = G.returnToPreRollAfterRobber ? 'preRoll' : 'main';
+  G.returnToPreRollAfterRobber = false;
+  checkWin();
   renderAll();
   // Give a clear pause after AI steals so user reads WHO stole from WHOM!
   scheduleAI(p.isAI ? (includeHuman ? 1200 : 750) : null);
@@ -1582,7 +1700,9 @@ function moveRobber(hid) {
     G.lastRobberSteal = { thiefId: p.id, victimId: null, res: null, hid };
     addFeed(p.id, p.name, p.color, t(`🏴‍☠️ ${p.name} 将海盗移至地块 #${hid}（周边无人可抽牌）。`, `🏴‍☠️ ${p.name} moved Bandit to hex #${hid} (no rival cards to steal).`), false, null);
     showRobberStealToast(G.lastRobberSteal);
-    G.phase = 'main';
+    G.phase = G.returnToPreRollAfterRobber ? 'preRoll' : 'main';
+    G.returnToPreRollAfterRobber = false;
+    checkWin();
     renderAll();
     scheduleAI();
   } else if (victims.length === 1) {
@@ -1591,37 +1711,275 @@ function moveRobber(hid) {
     renderAll();
     openRobberVictimModal(victims, hid);
   } else {
-    // AI picks highest-VP bordering rival!
     const chosen = victims.sort((a,b) => visibleVP(b) - visibleVP(a))[0];
     executeRobberSteal(p.id, chosen, hid);
   }
 }
 
+// MARK: - Catan Universe Style Functional / Progress Cards & Framed Card Showcase
+const DEV_META = {
+  knight:       { emoji:'🛡️', zh:'巡岛卫兵', en:'Island Guard',    grad:'linear-gradient(145deg,#a82924,#571414)', descZh:'调动海盗并抽牌；打出 ≥3 张夺最大卫队 (+2 VP)', descEn:'Move Bandit & steal; 3+ claims Largest Guard (+2 VP)' },
+  roadBuilding: { emoji:'🛤️', zh:'拓路令',   en:'Road Charter',    grad:'linear-gradient(145deg,#247a47,#144529)', descZh:'立即免费在棋盘修建 2 条道路', descEn:'Build 2 free roads directly on the island' },
+  yearOfPlenty: { emoji:'✨', zh:'丰年恩赐', en:'Harvest Bounty',  grad:'linear-gradient(145deg,#c78514,#784a0a)', descZh:'立即免费任选 2 张任意资源', descEn:'Claim any 2 free resources of your choice' },
+  monopoly:     { emoji:'👑', zh:'商贸独占', en:'Trade Decree',    grad:'linear-gradient(145deg,#7338ad,#3d1a66)', descZh:'指定 1 种资源，征收全岛所有对手该资源', descEn:'Name 1 resource — collect ALL of it from rivals' },
+  victoryPoint: { emoji:'🏛️', zh:'海岛丰碑', en:'Island Monument', grad:'linear-gradient(145deg,#b88a1f,#6b4d0f)', descZh:'隐藏 +1 胜利点，自动计入你的总分', descEn:'Hidden +1 VP (auto-counted toward your win)' }
+};
+
+let devShowcaseTimer = null;
+let devCardSeq = 1;
+let activeDevModalCard = null;
+let devModalPicks = [];
+
+function canPlayDevCard(card, pid) {
+  if (!G || card.played || card.type === 'victoryPoint') return false;
+  if (pid !== G.cur || G.devPlayedThisTurn) return false;
+  if (card.boughtTurn >= G.turn) return false; // Cannot play on same turn bought
+  if (card.type === 'knight') return (G.phase === 'preRoll' || G.phase === 'main');
+  if (card.type === 'roadBuilding') return (G.phase === 'main' && legalRoads(pid).length > 0);
+  return G.phase === 'main';
+}
+
+function showDevCardShowcase(ev) {
+  if (devShowcaseTimer) { clearTimeout(devShowcaseTimer); devShowcaseTimer = null; }
+  const box = document.getElementById('devCardShowcase');
+  if (!box) return;
+  const actor = G.players[ev.playerId];
+  const meta = DEV_META[ev.type];
+  box.style.background = meta.grad;
+
+  let extraHTML = `<div class="dc-detail">${lang === 'zh' ? ev.detailZh : ev.detailEn}</div>`;
+  if (ev.type === 'yearOfPlenty' && ev.r1 && ev.r2) {
+    extraHTML = `<div class="dc-pills">
+      <span class="payout-chip" style="background:${RES_META[ev.r1].color}">+1 ${RES_META[ev.r1].emoji}${RES_META[ev.r1][lang]}</span>
+      <span class="payout-chip" style="background:${RES_META[ev.r2].color}">+1 ${RES_META[ev.r2].emoji}${RES_META[ev.r2][lang]}</span>
+    </div>`;
+  } else if (ev.type === 'monopoly' && ev.res) {
+    const lossChips = Object.entries(ev.victimLosses || {}).map(([vid, amt]) =>
+      `<span class="payout-chip" style="background:rgba(0,0,0,0.42)">${G.players[Number(vid)].name} -${amt}</span>`
+    ).join('');
+    extraHTML = `<div class="dc-pills">
+      <span class="payout-chip" style="background:${RES_META[ev.res].color};border:1px solid #f2ba38">${t('征收','Claimed')} ${RES_META[ev.res].emoji}${RES_META[ev.res][lang]} +${ev.totalGain}</span>
+    </div>` + (lossChips ? `<div class="dc-pills">${lossChips}</div>` : `<div class="dc-detail">${t('对手手中暂无此资源','No rivals held this resource')}</div>`);
+  }
+
+  box.innerHTML = `
+    <div class="dc-actor"><span class="dot" style="background:${actor.color};width:8px;height:8px"></span><span>${actor.name} ${t('打出功能牌','Played Card')}</span></div>
+    <div class="dc-medallion">${meta.emoji}</div>
+    <div class="dc-title">${meta[lang]}</div>
+    ${extraHTML}
+  `;
+  box.classList.add('show');
+  devShowcaseTimer = setTimeout(() => {
+    box.classList.remove('show');
+  }, 4600);
+}
+
 function setBuildMode(m) { G.buildMode = G.buildMode === m ? null : m; renderAll(); }
+
 function buyDevCard() {
   const p = G.players[G.cur];
-  if (G.phase !== 'main' || !canAfford(p, COSTS.dev)) return;
+  if (G.phase !== 'main' || !canAfford(p, COSTS.dev) || !G.devDeck.length) return;
   spend(p, COSTS.dev);
-  if (Math.random() < 0.35) {
-    p.vpCards++;
-    addFeed(p.id, p.name, p.color, t('购得【海岛丰碑 +1 VP】！','Purchased [Monument +1 VP]!'), false, null);
-  } else {
-    p.knights++;
-    if (p.knights >= 3 && (G.largestHolder === null || p.knights > G.players[G.largestHolder].knights)) {
-      G.largestHolder = p.id;
-      addFeed(p.id, p.name, p.color, t('荣膺【最大卫队 (+2 VP)】！','Claimed [Largest Guard (+2 VP)]!'), false, null);
-    } else {
-      addFeed(p.id, p.name, p.color, t('购得【巡岛卫兵】进步卡。','Purchased [Island Guard] card.'), false, null);
-    }
-  }
+  const drawn = G.devDeck.pop();
+  const card = { id: devCardSeq++, type: drawn, boughtTurn: G.turn, played: false };
+  p.devCards.push(card);
+  if (drawn === 'victoryPoint') p.vpCards++;
+
+  const isHumanBuyer = !p.isAI;
+  const dm = DEV_META[drawn];
+  addFeed(
+    p.id, p.name, p.color,
+    isHumanBuyer
+      ? t(`购买了功能牌【${dm.emoji}${dm.zh}】（${drawn==='victoryPoint'?'+1 隐藏胜利点':'下回合可打出'}，牌库余 ${G.devDeck.length}）。`,
+          `Bought [${dm.emoji}${dm.en}] (${drawn==='victoryPoint'?'+1 hidden VP':'playable next turn'}, ${G.devDeck.length} left).`)
+      : t(`购买了 1 张功能牌（牌库余 ${G.devDeck.length} 张）。`, `Bought 1 Progress Card (${G.devDeck.length} left).`),
+    false, null
+  );
   checkWin();
   renderAll();
 }
+
+function onClickDockDevCard(cardId) {
+  const p = G.players[0];
+  if (!p || p.isAI || G.cur !== 0) return;
+  const card = p.devCards.find(c => c.id === cardId);
+  if (!card) return;
+  if (!canPlayDevCard(card, 0)) return;
+
+  if (card.type === 'knight') {
+    playKnightCard(0, card);
+  } else if (card.type === 'roadBuilding') {
+    playRoadBuildingCard(0, card);
+  } else if (card.type === 'yearOfPlenty' || card.type === 'monopoly') {
+    openDevCardActionModal(card);
+  }
+}
+
+function playKnightCard(pid, card) {
+  const p = G.players[pid];
+  const prevHolder = G.largestHolder;
+  card.played = true;
+  p.knights++;
+  G.devPlayedThisTurn = true;
+  G.buildMode = null;
+  G.returnToPreRollAfterRobber = (G.phase === 'preRoll');
+  if (p.knights >= 3 && (G.largestHolder === null || p.knights > G.players[G.largestHolder].knights)) {
+    G.largestHolder = pid;
+  }
+  const claimedArmy = (G.largestHolder === pid && prevHolder !== pid);
+  const ev = {
+    playerId: pid,
+    type: 'knight',
+    detailZh: claimedArmy ? `累计 ${p.knights} 名卫兵 · 👑 夺得最大卫队 (+2 VP)！` : `累计 ${p.knights} 名卫兵 · 准备调动海盗`,
+    detailEn: claimedArmy ? `${p.knights} Guards · 👑 Largest Guard (+2 VP)!` : `${p.knights} Guards · Moving Bandit`
+  };
+  G.lastDevCardPlay = ev;
+  showDevCardShowcase(ev);
+  addFeed(pid, p.name, p.color, t(`打出了【🛡️ 巡岛卫兵】（累计 ${p.knights} 名）${claimedArmy?'，荣膺最大卫队 (+2 VP)！':'，准备调动海盗。'}`, `Played [🛡️ Island Guard] (${p.knights} total)${claimedArmy?' — Claimed Largest Guard (+2 VP)!':'.'}`), false, null);
+  G.phase = 'movingRobber';
+  checkWin();
+  renderAll();
+}
+
+function playRoadBuildingCard(pid, card) {
+  const p = G.players[pid];
+  const allow = Math.min(2, 15 - p.road);
+  if (allow <= 0 || !legalRoads(pid).length) return;
+  card.played = true;
+  G.devPlayedThisTurn = true;
+  G.buildMode = null;
+  G.freeRoadsLeft = allow;
+  const ev = {
+    playerId: pid,
+    type: 'roadBuilding',
+    detailZh: `立即免费修建 ${allow} 条道路！`,
+    detailEn: `Build ${allow} Free Roads right on the board!`
+  };
+  G.lastDevCardPlay = ev;
+  showDevCardShowcase(ev);
+  addFeed(pid, p.name, p.color, t(`打出了【🛤️ 拓路令】，可免费修建 ${allow} 条道路！`, `Played [🛤️ Road Charter] — ${allow} free roads!`), false, null);
+  G.phase = 'roadBuildingFree';
+  renderAll();
+}
+
+function playYearOfPlentyCard(pid, card, r1, r2) {
+  const p = G.players[pid];
+  card.played = true;
+  G.devPlayedThisTurn = true;
+  G.buildMode = null;
+  p.res[r1]++; p.res[r2]++;
+  const ev = {
+    playerId: pid,
+    type: 'yearOfPlenty',
+    r1, r2,
+    detailZh: `免费领取 ${RES_META[r1].emoji}${RES_META[r1].zh} + ${RES_META[r2].emoji}${RES_META[r2].zh}！`,
+    detailEn: `Claimed ${RES_META[r1].emoji}${RES_META[r1].en} + ${RES_META[r2].emoji}${RES_META[r2].en}!`
+  };
+  G.lastDevCardPlay = ev;
+  showDevCardShowcase(ev);
+  addFeed(pid, p.name, p.color, t(`打出了【✨ 丰年恩赐】，领取了 ${RES_META[r1].emoji}${RES_META[r1].zh} 与 ${RES_META[r2].emoji}${RES_META[r2].zh}！`, `Played [✨ Harvest Bounty]: +1 ${RES_META[r1].emoji} & +1 ${RES_META[r2].emoji}!`), false, null);
+  renderAll();
+}
+
+function playMonopolyCard(pid, card, res) {
+  const p = G.players[pid];
+  card.played = true;
+  G.devPlayedThisTurn = true;
+  G.buildMode = null;
+  let totalGain = 0;
+  const victimLosses = {};
+  G.players.forEach(other => {
+    if (other.id === pid) return;
+    const amt = other.res[res];
+    if (amt > 0) {
+      other.res[res] = 0;
+      p.res[res] += amt;
+      totalGain += amt;
+      victimLosses[other.id] = amt;
+    }
+  });
+  const lossStr = Object.entries(victimLosses).map(([vid, amt]) => `${G.players[Number(vid)].name} -${amt}`).join(' · ');
+  const ev = {
+    playerId: pid,
+    type: 'monopoly',
+    res,
+    totalGain,
+    victimLosses,
+    detailZh: `征收全岛 ${RES_META[res].emoji}${RES_META[res].zh} 共 +${totalGain} 张`,
+    detailEn: `Claimed +${totalGain} ${RES_META[res].emoji}${RES_META[res].en}`
+  };
+  G.lastDevCardPlay = ev;
+  showDevCardShowcase(ev);
+  addFeed(pid, p.name, p.color, t(`打出了【👑 商贸独占】，征收全岛 ${RES_META[res].emoji}${RES_META[res].zh} 共获得 ${totalGain} 张${lossStr?`（${lossStr}）`:''}！`, `Played [👑 Trade Decree] on ${RES_META[res].emoji}${RES_META[res].en}, claiming ${totalGain}${lossStr?` (${lossStr})`:''}!`), false, null);
+  renderAll();
+}
+
+function openDevCardActionModal(card) {
+  activeDevModalCard = card;
+  devModalPicks = [];
+  renderDevCardActionModal();
+  document.getElementById('devCardActionModal').classList.add('open');
+}
+function closeDevCardActionModal() {
+  activeDevModalCard = null;
+  devModalPicks = [];
+  document.getElementById('devCardActionModal').classList.remove('open');
+}
+function tapDevActionRes(r) {
+  if (!activeDevModalCard) return;
+  const need = activeDevModalCard.type === 'yearOfPlenty' ? 2 : 1;
+  if (need === 1) {
+    devModalPicks = [r];
+  } else {
+    if (devModalPicks.length >= 2) devModalPicks = [r];
+    else devModalPicks.push(r);
+  }
+  renderDevCardActionModal();
+}
+function renderDevCardActionModal() {
+  if (!activeDevModalCard) return;
+  const isYOP = activeDevModalCard.type === 'yearOfPlenty';
+  const need = isYOP ? 2 : 1;
+  document.getElementById('devActionTitle').textContent = isYOP
+    ? t('✨ 丰年恩赐 · 任选 2 张免费资源', '✨ Harvest Bounty · Pick 2 Free Resources')
+    : t('👑 商贸独占 · 征收全岛指定资源', '👑 Trade Decree · Claim All of 1 Resource');
+  document.getElementById('devActionSub').textContent = isYOP
+    ? t('直接点击下方彩色资源卡选取 2 张（可重复选同一种）：', 'Tap resource cards below to pick 2 free cards (same type allowed):')
+    : t('直接点击下方 1 种资源卡，征收全岛所有对手手中的该资源：', 'Tap 1 resource card below to collect ALL of it from every opponent:');
+  document.getElementById('devActionGrid').innerHTML = RES_LIST.map(r => {
+    const m = RES_META[r];
+    const cnt = devModalPicks.filter(x => x === r).length;
+    return `<button class="tap-res-card ${cnt>0?'selected':''}" style="background:linear-gradient(150deg,${m.top},${m.bot})" onclick="tapDevActionRes('${r}')">
+      ${cnt>0 ? `<span class="sel-badge">×${cnt}</span>` : ''}
+      <span class="em">${m.emoji}</span><span class="nm">${m[lang]}</span><span class="sub">${cnt>0?t('已选','Picked'):t('点选','Pick')}</span>
+    </button>`;
+  }).join('');
+  document.getElementById('devActionPicked').innerHTML = devModalPicks.length
+    ? `${t('已选：','Selected: ')}` + devModalPicks.map(r => `${RES_META[r].emoji}${RES_META[r][lang]}`).join(' + ')
+    : `<span style="color:var(--muted)">${t(`请再选 ${need} 张资源卡`, `Pick ${need} resource card(s)`)}</span>`;
+  const btn = document.getElementById('devActionConfirmBtn');
+  btn.disabled = devModalPicks.length < need;
+  btn.textContent = isYOP ? t('✨ 确认领取这 2 张资源', '✨ Claim 2 Free Resources') : t('👑 立即宣布商贸独占', '👑 Enact Trade Decree');
+}
+function confirmDevCardAction() {
+  if (!activeDevModalCard) return;
+  const card = activeDevModalCard;
+  const picks = [...devModalPicks];
+  closeDevCardActionModal();
+  if (card.type === 'yearOfPlenty' && picks.length === 2) {
+    playYearOfPlentyCard(0, card, picks[0], picks[1]);
+  } else if (card.type === 'monopoly' && picks.length === 1) {
+    playMonopolyCard(0, card, picks[0]);
+  }
+}
+
 function endTurn() {
   if (G.phase !== 'main') return;
   G.buildMode = null;
   G.incomingAITrade = null;
   G.aiProposedThisTurn = false;
+  G.devPlayedThisTurn = false;
+  G.lastDevCardPlay = null;
   G.cur = (G.cur + 1) % G.players.length;
   G.turn++;
   G.phase = 'preRoll';
@@ -2000,6 +2358,14 @@ function runAIStep(p) {
   } else if (G.phase === 'setupRoad') {
     placeSetupRoad(legalSetupEdges(G.anchorV)[0]);
   } else if (G.phase === 'preRoll') {
+    // If Robber sits on AI's own hex and AI has a playable Knight, play Knight first!
+    const knightCard = p.devCards.find(c => c.type === 'knight' && canPlayDevCard(c, p.id));
+    const robberOnMe = G.board.hexes[G.robberHex].verts.some(v => G.buildings[v] && G.buildings[v].pid === p.id);
+    if (knightCard && robberOnMe) {
+      playKnightCard(p.id, knightCard);
+      scheduleAI(includeHuman ? 1300 : 700);
+      return;
+    }
     rollDice();
   } else if (G.phase === 'movingRobber') {
     const bestH = G.board.hexes.filter(h=>h.id!==G.robberHex).sort((a,b)=>{
@@ -2009,7 +2375,54 @@ function runAIStep(p) {
     addFeed(p.id, p.name, p.color, t('海盗去领跑者那边转转吧！','Sending the Bandit to the leader!'), true,
       t(`地块 #${bestH.id}（点数 ${bestH.num||'-'}）对对手干扰最大且不伤己方。`, `Hex #${bestH.id} maximizes rival disruption.`));
     moveRobber(bestH.id);
+  } else if (G.phase === 'roadBuildingFree') {
+    const lr = legalRoads(p.id);
+    if (G.freeRoadsLeft > 0 && lr.length) {
+      G.roads[lr[0]] = p.id; p.road++; recalcLongest();
+      G.freeRoadsLeft--;
+      addFeed(p.id, p.name, p.color, t(`拓路令免费修路（最长 ${p.longest}）。`, `Built free road via Road Charter (longest ${p.longest}).`), false, null);
+      if (G.freeRoadsLeft <= 0 || !legalRoads(p.id).length) G.phase = 'main';
+      if (!checkWin()) { renderAll(); scheduleAI(); return; }
+      renderAll(); return;
+    }
+    G.phase = 'main';
+    renderAll(); scheduleAI();
   } else if (G.phase === 'main') {
+    // 1. Play useful functional cards with dramatic Catan Universe card showcase!
+    const playable = p.devCards.filter(c => canPlayDevCard(c, p.id));
+    if (playable.length) {
+      const mono = playable.find(c => c.type === 'monopoly');
+      if (mono) {
+        const bestRes = RES_LIST.map(r => ({
+          r, total: G.players.filter(o => o.id !== p.id).reduce((s,o) => s + o.res[r], 0)
+        })).sort((a,b) => b.total - a.total)[0];
+        if (bestRes && bestRes.total >= 2) {
+          playMonopolyCard(p.id, mono, bestRes.r);
+          scheduleAI(includeHuman ? 1400 : 750);
+          return;
+        }
+      }
+      const yop = playable.find(c => c.type === 'yearOfPlenty');
+      if (yop) {
+        const scarcest = [...RES_LIST].sort((a,b) => p.res[a] - p.res[b]);
+        playYearOfPlentyCard(p.id, yop, scarcest[0], scarcest[1]);
+        scheduleAI(includeHuman ? 1300 : 700);
+        return;
+      }
+      const rb = playable.find(c => c.type === 'roadBuilding');
+      if (rb && legalRoads(p.id).length) {
+        playRoadBuildingCard(p.id, rb);
+        scheduleAI(includeHuman ? 1200 : 650);
+        return;
+      }
+      const kn = playable.find(c => c.type === 'knight');
+      if (kn) {
+        playKnightCard(p.id, kn);
+        scheduleAI(includeHuman ? 1300 : 700);
+        return;
+      }
+    }
+
     if (canAfford(p, COSTS.city) && legalCities(p.id).length) {
       const vid = legalCities(p.id).sort((a,b)=>scoreVertex(b)-scoreVertex(a))[0];
       spend(p, COSTS.city); G.buildings[vid].kind='city'; p.sett--; p.city++;
@@ -2031,7 +2444,7 @@ function runAIStep(p) {
       if (!checkWin()) { renderAll(); scheduleAI(); return; }
       renderAll(); return;
     }
-    if (canAfford(p, COSTS.dev)) {
+    if (canAfford(p, COSTS.dev) && G.devDeck.length) {
       buyDevCard();
       if (G.phase !== 'gameOver') scheduleAI();
       return;
@@ -2392,12 +2805,15 @@ function renderAll() {
   const pm = {
     setupSettlement: t(`开局 · ${p.name}：点击金色圆点建据点`, `Setup · ${p.name}: Tap golden dot for Outpost`),
     setupRoad: t(`开局 · ${p.name}：点击金色边线修道路`, `Setup · ${p.name}: Tap glowing edge for Road`),
-    preRoll: t(`第 ${G.turn} 回合 · ${p.name}：请掷骰子`, `Turn ${G.turn} · ${p.name}: Roll Dice`),
+    preRoll: t(`第 ${G.turn} 回合 · ${p.name}：请掷骰子（也可先打巡岛卫兵）`, `Turn ${G.turn} · ${p.name}: Roll Dice (or play Island Guard)`),
     movingRobber: t(`${p.name}：点击任意地块移动海盗`, `${p.name}: Tap a hex to move Bandit`),
-    main: t(`第 ${G.turn} 回合 · ${p.name}：建造 / 询价 / 结束回合`, `Turn ${G.turn} · ${p.name}: Build, Trade, or End Turn`),
+    roadBuildingFree: t(`🛤️ 拓路令 · ${p.name}：点击棋盘发光边线修免费道路（余 ${G.freeRoadsLeft} 条）`, `🛤️ Road Charter · ${p.name}: Tap glowing edge (${G.freeRoadsLeft} free left)`),
+    main: (!p.isAI && G.buildMode === null)
+      ? t(`第 ${G.turn} 回合 · ${p.name}：直接点棋盘发光处修路/建据点/升城堡`, `Turn ${G.turn} · ${p.name}: Tap glowing board spots directly to build`)
+      : t(`第 ${G.turn} 回合 · ${p.name}：建造 / 询价 / 结束回合`, `Turn ${G.turn} · ${p.name}: Build, Trade, or End Turn`),
     gameOver: t(`🏆 ${p.name} 赢得海岛胜利！`, `🏆 ${p.name} Wins IsleCraft!`)
   };
-  document.getElementById('phaseBanner').textContent = pm[G.phase];
+  document.getElementById('phaseBanner').textContent = pm[G.phase] || '';
 
   if (G.lastDice) {
     const sum = G.lastDice[0] + G.lastDice[1];
@@ -2483,6 +2899,44 @@ function renderAll() {
     chipsContainer.appendChild(card);
   });
 
+  // Visible Catan Universe Functional / Progress Cards right beside Resource Cards!
+  const devStrip = document.getElementById('devHandChips');
+  const unplayedHandDev = (handP.devCards || []).filter(c => !c.played);
+  devStrip.innerHTML = '';
+  devStrip.classList.toggle('has-cards', unplayedHandDev.length > 0);
+  unplayedHandDev.forEach(dc => {
+    const dm = DEV_META[dc.type];
+    const isVP = dc.type === 'victoryPoint';
+    const playable = includeHuman && !handP.isAI && canPlayDevCard(dc, handP.id);
+    const btn = document.createElement('button');
+    btn.className = 'dev-mini-card' + (isVP ? ' vp-card' : (playable ? ' playable' : ' locked'));
+    if (!isVP) btn.style.background = dm.grad;
+    const tagTxt = isVP
+      ? '+1 VP'
+      : (playable
+        ? t('打出','PLAY')
+        : (dc.boughtTurn >= G.turn ? t('下回合','Next') : (G.devPlayedThisTurn && G.cur === handP.id ? t('已出1张','1/Turn') : t('待命','Hold'))));
+    btn.innerHTML = `
+      <div class="em">${dm.emoji}</div>
+      <div class="nm">${dm[lang]}</div>
+      <div class="tag">${tagTxt}</div>
+    `;
+    btn.disabled = !playable;
+    if (playable) btn.onclick = () => onClickDockDevCard(dc.id);
+    btn.addEventListener('mouseenter', ev => showTooltip(ev, {
+      icon: dm.emoji,
+      title: `${dm[lang]} (${dm.en})`,
+      sub: isVP
+        ? t('隐藏胜利点 · 已自动计入总分', 'Hidden VP · Automatically counted')
+        : (playable ? t('✨ 点击此卡立即打出！', '✨ Tap this card to PLAY now!') : t('同回合刚购入的卡下回合可用（每回合限打1张）', 'Usable next turn (1 progress card per turn)')),
+      detail: lang === 'zh' ? dm.descZh : dm.descEn,
+      color: isVP ? '#b88a1f' : '#7338ad'
+    }));
+    btn.addEventListener('mousemove', positionTooltip);
+    btn.addEventListener('mouseleave', hideTooltip);
+    devStrip.appendChild(btn);
+  });
+
   const isHumanTurn = !p.isAI && G.phase !== 'gameOver';
   const tb = document.getElementById('turnButtons');
   tb.innerHTML = '';
@@ -2490,6 +2944,8 @@ function renderAll() {
     tb.innerHTML = `<button class="btn btn-red" onclick="rollDice()">🎲 ${t('掷骰子','Roll Dice')}</button>`;
   } else if (isHumanTurn && G.phase === 'main') {
     tb.innerHTML = `<button class="btn btn-red" onclick="endTurn()">➡️ ${t('结束回合','End Turn')}</button>`;
+  } else if (isHumanTurn && G.phase === 'roadBuildingFree') {
+    tb.innerHTML = `<span style="font-size:12px;color:#247a47;font-weight:800">🛤️ ${t(`免费修路余 ${G.freeRoadsLeft} 条 — 直接点棋盘`, `${G.freeRoadsLeft} Free Road(s) — Tap Board`)}</span>`;
   } else if (p.isAI && G.phase !== 'gameOver') {
     tb.innerHTML = `<span style="font-size:12px;color:var(--muted);font-weight:700">⏳ ${p.name} ${t('思考行动中...','thinking...')}</span>`;
   }
@@ -2506,10 +2962,10 @@ function renderAll() {
       el.onmousemove = positionTooltip;
       el.onmouseleave = hideTooltip;
     };
-    setupBuildBtn('btnRoad', 'road', '🛤️', t('修路','Road'), COSTS.road, t('扩张领地；≥5 条夺最长商道 (+2 VP)','Connects sites; ≥5 claims Longest Route (+2 VP)'), canAfford(p,COSTS.road) && legalRoads(p.id).length);
-    setupBuildBtn('btnSett', 'settlement', '🏠', t('建据点','Outpost'), COSTS.settlement, t('+1 VP，每次匹配骰点产 1 张资源','+1 VP, yields 1 card per matching roll'), canAfford(p,COSTS.settlement) && legalSetts(p.id).length);
-    setupBuildBtn('btnCity', 'city', '🏰', t('升城堡','Citadel'), COSTS.city, t('升级己方据点，+1 VP 且产出翻倍','Upgrades Outpost (+1 VP & 2× yield)'), canAfford(p,COSTS.city) && legalCities(p.id).length);
-    setupBuildBtn('btnCard', null, '📜', t('进步卡','Progress Card'), COSTS.dev, t('抽巡岛卫兵或隐藏胜利点丰碑','Draw Island Guard or hidden VP Monument'), canAfford(p,COSTS.dev));
+    setupBuildBtn('btnRoad', 'road', '🛤️', t('修路','Road'), COSTS.road, t('可直接点棋盘发光边线修路；点此按钮可仅筛选道路','Tap glowing board edges directly, or toggle filter here'), canAfford(p,COSTS.road) && legalRoads(p.id).length);
+    setupBuildBtn('btnSett', 'settlement', '🏠', t('建据点','Outpost'), COSTS.settlement, t('可直接点棋盘发光圆点建造；+1 VP 并产资源','Tap glowing board dots directly; +1 VP & yields'), canAfford(p,COSTS.settlement) && legalSetts(p.id).length);
+    setupBuildBtn('btnCity', 'city', '🏰', t('升城堡','Citadel'), COSTS.city, t('可直接点己方带 ⬆️🏰 的据点升级；+1 VP 双倍产出','Tap your ⬆️🏰 Outpost directly; +1 VP & 2× yield'), canAfford(p,COSTS.city) && legalCities(p.id).length);
+    setupBuildBtn('btnCard', null, '📜', t(`功能牌(${G.devDeck.length})`, `Card(${G.devDeck.length})`), COSTS.dev, t('抽巡岛卫兵/拓路令/丰年恩赐/商贸独占/海岛丰碑','Draw Guard / Road Charter / Harvest / Decree / Monument'), canAfford(p,COSTS.dev) && G.devDeck.length > 0);
     document.getElementById('btnTrade').textContent = t('⚖️ 开放询价 / 港口贸易','⚖️ Open Trade & Harbor');
   }
 
@@ -2533,6 +2989,23 @@ function renderAll() {
       if (G.lastRobberSteal.thiefId === pl.id) stealTag = ` <span class="steal-badge-gain">+1🏴‍☠️</span>`;
       else if (G.lastRobberSteal.victimId === pl.id) stealTag = ` <span class="steal-badge-loss">-1🏴‍☠️</span>`;
     }
+    let devTag = '';
+    if (G.lastDevCardPlay) {
+      const ev = G.lastDevCardPlay;
+      const dm = DEV_META[ev.type];
+      if (ev.type === 'monopoly') {
+        if (ev.playerId === pl.id && ev.totalGain > 0) {
+          devTag = ` <span class="dev-sb-mono-gain">+${ev.totalGain}👑</span>`;
+        } else if (ev.victimLosses && ev.victimLosses[pl.id]) {
+          devTag = ` <span class="steal-badge-loss">-${ev.victimLosses[pl.id]}👑</span>`;
+        } else if (ev.playerId === pl.id) {
+          devTag = ` <span class="dev-sb-badge">${dm.emoji}${dm[lang]}</span>`;
+        }
+      } else if (ev.playerId === pl.id) {
+        devTag = ` <span class="dev-sb-badge">${dm.emoji}${dm[lang]}</span>`;
+      }
+    }
+    const unplayedCount = (pl.devCards || []).filter(c => !c.played).length;
 
     const card = document.createElement('div');
     card.className = 'player-card' + (pl.id===G.cur ? ' active' : '');
@@ -2540,8 +3013,8 @@ function renderAll() {
       <div class="player-top">
         <div class="avatar" style="background:${pl.color}">${pl.avatar}${isLeader?'<span class="crown-pin">👑</span>':''}</div>
         <div class="p-info">
-          <div class="p-name">${pl.name} <span class="badge" style="background:${badgeBg}">${pl.badge}</span>${stealTag}</div>
-          <div class="p-stats">🏠${pl.sett} 🏰${pl.city} 🛤️${pl.longest}${G.longestHolder===pl.id?'👑':''} 🛡️${pl.knights}${G.largestHolder===pl.id?'👑':''}</div>
+          <div class="p-name">${pl.name} <span class="badge" style="background:${badgeBg}">${pl.badge}</span>${stealTag}${devTag}</div>
+          <div class="p-stats">🏠${pl.sett} 🏰${pl.city} 🛤️${pl.longest}${G.longestHolder===pl.id?'👑':''} 🛡️${pl.knights}${G.largestHolder===pl.id?'👑':''}${unplayedCount>0?` 📜${unplayedCount}`:''}</div>
         </div>
         <div class="cards-box ${tcRisk?'risk':''}">
           <strong>🃏${tc}</strong>
@@ -2557,7 +3030,7 @@ function renderAll() {
     card.addEventListener('mouseenter', ev => showTooltip(ev, {
       icon: pl.avatar,
       title: `${pl.name} · ${vp} / ${G.targetVP} VP`,
-      sub: `${pl.style} · ${t(`当前手牌 ${tc} 张`, `${tc} cards in hand`)}`,
+      sub: `${pl.style} · ${t(`当前手牌 ${tc} 张 · 未打功能牌 ${unplayedCount} 张`, `${tc} cards · ${unplayedCount} held dev`)}`,
       detail: t(`据点 ${pl.sett} · 城堡 ${pl.city} · 最长道路 ${pl.longest} · 卫兵 ${pl.knights}`,
                 `Outposts ${pl.sett} · Citadels ${pl.city} · Longest Road ${pl.longest} · Guards ${pl.knights}`),
       color: pl.color
@@ -2585,19 +3058,40 @@ function renderAll() {
   drawBoard();
 }
 
+function pointToSegDist(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const lenSq = dx*dx + dy*dy;
+  if (lenSq < 1e-6) return Math.hypot(px - x1, py - y1);
+  const u = Math.max(0, Math.min(1, ((px - x1)*dx + (py - y1)*dy) / lenSq));
+  return Math.hypot(px - (x1 + u*dx), py - (y1 + u*dy));
+}
+
 function getHighlightedVerts() {
   const p = G.players[G.cur];
   if (p.isAI) return [];
   if (G.phase === 'setupSettlement') return legalSetupVerts();
-  if (G.phase === 'main' && G.buildMode === 'settlement') return legalSetts(p.id);
-  if (G.phase === 'main' && G.buildMode === 'city') return legalCities(p.id);
+  if (G.phase === 'main') {
+    if (G.buildMode === 'settlement') return canAfford(p, COSTS.settlement) ? legalSetts(p.id) : [];
+    if (G.buildMode === 'city') return canAfford(p, COSTS.city) ? legalCities(p.id) : [];
+    if (G.buildMode === null) {
+      // Catan Universe direct-tap building: expose ALL affordable settlements & city upgrades automatically!
+      const out = new Set();
+      if (canAfford(p, COSTS.settlement)) legalSetts(p.id).forEach(v => out.add(v));
+      if (canAfford(p, COSTS.city)) legalCities(p.id).forEach(v => out.add(v));
+      return [...out];
+    }
+  }
   return [];
 }
 function getHighlightedEdges() {
   const p = G.players[G.cur];
   if (p.isAI) return [];
   if (G.phase === 'setupRoad') return legalSetupEdges(G.anchorV);
-  if (G.phase === 'main' && G.buildMode === 'road') return legalRoads(p.id);
+  if (G.phase === 'roadBuildingFree') return legalRoads(p.id);
+  if (G.phase === 'main') {
+    if (G.buildMode === 'road') return canAfford(p, COSTS.road) ? legalRoads(p.id) : [];
+    if (G.buildMode === null && canAfford(p, COSTS.road)) return legalRoads(p.id);
+  }
   return [];
 }
 
@@ -2712,24 +3206,43 @@ function drawBoard() {
     ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
   });
 
-  // Highlight legal edges
+  // Highlight legal edges (direct-tap subtle gold slots in main mode; bright solid on hover or explicit road mode)
+  const isDirectRoadMode = (G.phase === 'main' && G.buildMode === null);
   getHighlightedEdges().forEach(eid => {
     const e = G.board.edges[eid];
     const [x1,y1] = toXY(G.board.vertices[e.v1].x, G.board.vertices[e.v1].y);
     const [x2,y2] = toXY(G.board.vertices[e.v2].x, G.board.vertices[e.v2].y);
+    const isHov = hoveredEdgeId === eid;
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(242,186,56,0.92)'; ctx.lineWidth = Math.max(8, R*0.21);
-    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    if (isDirectRoadMode && !isHov) {
+      ctx.strokeStyle = 'rgba(242,186,56,0.52)';
+      ctx.lineWidth = Math.max(6, R*0.15);
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.strokeStyle = isHov ? 'rgba(255,235,148,0.98)' : 'rgba(242,186,56,0.92)';
+      ctx.lineWidth = Math.max(isHov ? 10 : 8, R*(isHov ? 0.25 : 0.21));
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
   });
+
+  const highlightedVertSet = new Set(getHighlightedVerts());
 
   // Buildings
   Object.entries(G.buildings).forEach(([vid, b]) => {
     const v = G.board.vertices[vid];
     const [vx, vy] = toXY(v.x, v.y);
     const isHov = hoveredVertexId === Number(vid);
+    const canUpgradeHere = highlightedVertSet.has(Number(vid));
     const sz = Math.max(10, R*(isHov ? 0.28 : 0.24));
+    if (canUpgradeHere) {
+      ctx.fillStyle = isHov ? 'rgba(255,226,138,0.58)' : 'rgba(242,186,56,0.34)';
+      ctx.beginPath(); ctx.arc(vx, vy, Math.max(17, R*(isHov?0.42:0.36)), 0, Math.PI*2); ctx.fill();
+    }
     ctx.fillStyle = G.players[b.pid].color;
-    ctx.strokeStyle = isHov ? '#ffe28a' : '#fff'; ctx.lineWidth = isHov ? 3 : 2;
+    ctx.strokeStyle = (isHov || canUpgradeHere) ? '#ffe28a' : '#fff';
+    ctx.lineWidth = (isHov || canUpgradeHere) ? 3 : 2;
     if (b.kind === 'settlement') {
       ctx.beginPath();
       ctx.moveTo(vx, vy-sz); ctx.lineTo(vx+sz, vy-sz*0.1); ctx.lineTo(vx+sz*0.75, vy-sz*0.1);
@@ -2743,17 +3256,40 @@ function drawBoard() {
       ctx.fillStyle = '#f2ba38';
       ctx.beginPath(); ctx.arc(vx, vy, sz*0.38, 0, Math.PI*2); ctx.fill();
     }
+    if (canUpgradeHere) {
+      // Catan Universe direct-upgrade badge over upgradeable Outpost!
+      const bw = Math.max(30, R*0.62), bh = Math.max(16, R*0.30);
+      const by = vy - sz - bh*0.65;
+      ctx.fillStyle = isHov ? '#ffe28a' : '#f2ba38';
+      ctx.strokeStyle = '#361e0c';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(vx - bw/2, by - bh/2, bw, bh, bh/2);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#26180c';
+      ctx.font = `900 ${Math.max(9.5, R*0.19)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('⬆️🏰', vx, by + 0.5);
+    }
   });
 
-  // Highlight legal vertices
-  getHighlightedVerts().forEach(vid => {
+  // Highlight legal empty vertices (setup or direct/filtered Outpost spots)
+  highlightedVertSet.forEach(vid => {
+    if (G.buildings[vid]) return; // Upgradeable settlements already highlighted above
     const v = G.board.vertices[vid];
     const [vx, vy] = toXY(v.x, v.y);
     const isHov = hoveredVertexId === vid;
-    ctx.fillStyle = isHov ? 'rgba(255,226,138,0.55)' : 'rgba(242,186,56,0.34)';
-    ctx.beginPath(); ctx.arc(vx, vy, Math.max(14, R*(isHov?0.34:0.29)), 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = isHov ? 'rgba(255,226,138,0.62)' : 'rgba(242,186,56,0.36)';
+    ctx.beginPath(); ctx.arc(vx, vy, Math.max(15, R*(isHov?0.36:0.30)), 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#f2ba38'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(vx, vy, Math.max(7, R*(isHov?0.18:0.15)), 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    const coreR = Math.max(8, R*(isHov?0.21:0.17));
+    ctx.beginPath(); ctx.arc(vx, vy, coreR, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    if (G.phase === 'main') {
+      ctx.fillStyle = '#26180c';
+      ctx.font = `${Math.max(9, R*0.19)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🏠', vx, vy + 0.5);
+    }
   });
 
   // Catan Universe Style Floating Harvest Badges on Rolled Yielding Hexes
@@ -2782,7 +3318,7 @@ function drawBoard() {
   }
 }
 
-// MARK: - Live Canvas Hover Inspection (Vertex -> Harbor -> Hex priority!)
+// MARK: - Live Canvas Hover Inspection (Vertex -> Buildable Edge -> Harbor -> Hex priority!)
 const canvasEl = document.getElementById('boardCanvas');
 
 canvasEl.addEventListener('mousemove', ev => {
@@ -2792,15 +3328,17 @@ canvasEl.addEventListener('mousemove', ev => {
   const {cx, cy, R} = geoCache;
   const toXY = (nx, ny) => [cx + nx*R, cy + ny*R];
 
-  let nextHex = null, nextVert = null, nextHarbor = null;
+  let nextHex = null, nextVert = null, nextEdge = null, nextHarbor = null;
   let ttData = null;
 
+  const highlightedVerts = new Set(getHighlightedVerts());
+
   // 1. Check built or highlighted vertices first
-  const inspectVerts = new Set([...Object.keys(G.buildings).map(Number), ...getHighlightedVerts()]);
+  const inspectVerts = new Set([...Object.keys(G.buildings).map(Number), ...highlightedVerts]);
   for (const vid of inspectVerts) {
     const v = G.board.vertices[vid];
     const [vx, vy] = toXY(v.x, v.y);
-    if (Math.hypot(mx-vx, my-vy) <= Math.max(16, R*0.34)) {
+    if (Math.hypot(mx-vx, my-vy) <= Math.max(17, R*0.36)) {
       nextVert = vid;
       const pips = v.hexes.reduce((s,h)=>s+(PIPS[G.board.hexes[h].num]||0),0);
       const hexStr = v.hexes.map(hid => {
@@ -2811,18 +3349,32 @@ canvasEl.addEventListener('mousemove', ev => {
       const b = G.buildings[vid];
       if (b) {
         const pl = G.players[b.pid];
-        ttData = {
-          icon: b.kind==='city' ? '🏰' : '🏠',
-          title: `${pl.name} · ${b.kind==='city' ? t('城堡 (2 VP · 双倍产出)','Citadel (2 VP · 2×)') : t('据点 (1 VP)','Outpost (1 VP)')}`,
-          sub: t(`交汇总点数 ${pips}${hNote}`, `Total Yield Pips: ${pips}${hNote}`),
-          detail: hexStr,
-          color: pl.color
-        };
+        if (highlightedVerts.has(vid) && G.phase === 'main') {
+          ttData = {
+            icon: '🏰',
+            title: t('⬆️ 点击此处直接升级城堡 (+1 VP · 双倍产出)', '⬆️ Tap Here to Upgrade Citadel (+1 VP · 2×)'),
+            sub: t(`消耗 🌾×2 + 🪨×3 · 交汇总点数 ${pips}${hNote}`, `Cost 🌾×2 + 🪨×3 · Yield Pips ${pips}${hNote}`),
+            detail: hexStr,
+            color: '#d49514'
+          };
+        } else {
+          ttData = {
+            icon: b.kind==='city' ? '🏰' : '🏠',
+            title: `${pl.name} · ${b.kind==='city' ? t('城堡 (2 VP · 双倍产出)','Citadel (2 VP · 2×)') : t('据点 (1 VP)','Outpost (1 VP)')}`,
+            sub: t(`交汇总点数 ${pips}${hNote}`, `Total Yield Pips: ${pips}${hNote}`),
+            detail: hexStr,
+            color: pl.color
+          };
+        }
       } else {
         ttData = {
-          icon: '📍',
-          title: t(`可选建点 #${vid}`, `Open Outpost Site #${vid}`),
-          sub: t(`总概率点数 ${pips} / 15${hNote}`, `Combined Pips: ${pips}${hNote}`),
+          icon: G.phase === 'main' ? '🏠' : '📍',
+          title: G.phase === 'main'
+            ? t('🏠 点击此处直接建造据点 (+1 VP)', '🏠 Tap Here to Build Outpost (+1 VP)')
+            : t(`可选建点 #${vid}`, `Open Outpost Site #${vid}`),
+          sub: G.phase === 'main'
+            ? t(`消耗 🌲+🧱+🐑+🌾 · 总点数 ${pips}${hNote}`, `Cost 🌲+🧱+🐑+🌾 · Pips ${pips}${hNote}`)
+            : t(`总概率点数 ${pips} / 15${hNote}`, `Combined Pips: ${pips}${hNote}`),
           detail: hexStr,
           color: '#d49514'
         };
@@ -2831,7 +3383,37 @@ canvasEl.addEventListener('mousemove', ev => {
     }
   }
 
-  // 2. Check Coastal Harbors
+  // 2. Check Highlighted Buildable Edges (Direct Road Build / Setup Road / Road Charter!)
+  if (!ttData) {
+    let bestEdgeDist = Math.max(14, R * 0.28);
+    for (const eid of getHighlightedEdges()) {
+      const e = G.board.edges[eid];
+      const [x1,y1] = toXY(G.board.vertices[e.v1].x, G.board.vertices[e.v1].y);
+      const [x2,y2] = toXY(G.board.vertices[e.v2].x, G.board.vertices[e.v2].y);
+      const d = pointToSegDist(mx, my, x1, y1, x2, y2);
+      if (d < bestEdgeDist) {
+        bestEdgeDist = d;
+        nextEdge = eid;
+      }
+    }
+    if (nextEdge !== null) {
+      ttData = {
+        icon: '🛤️',
+        title: G.phase === 'roadBuildingFree'
+          ? t(`🛤️ 拓路令：点击此处免费修路（余 ${G.freeRoadsLeft} 条）`, `🛤️ Road Charter: Tap for Free Road (${G.freeRoadsLeft} left)`)
+          : (G.phase === 'setupRoad'
+            ? t('🛤️ 点击此处修建开局道路', '🛤️ Tap to Place Starting Road')
+            : t('🛤️ 点击此处直接修路', '🛤️ Tap Here to Build Road Directly')),
+        sub: G.phase === 'main'
+          ? t('消耗 🌲木头×1 + 🧱砖块×1（无需先点下方按钮）', 'Cost 🌲Timber + 🧱Clay (direct tap!)')
+          : t('免费连接海岸与资源地块', 'Connect your island network'),
+        detail: t('连接 ≥5 条道路将夺得「最长商道」(+2 VP)', '5+ connected roads claims Longest Route (+2 VP)'),
+        color: '#d49514'
+      };
+    }
+  }
+
+  // 3. Check Coastal Harbors
   if (!ttData) {
     for (let i = 0; i < G.board.harbors.length; i++) {
       const hb = G.board.harbors[i];
@@ -2861,7 +3443,7 @@ canvasEl.addEventListener('mousemove', ev => {
     }
   }
 
-  // 3. Check Hex Tiles
+  // 4. Check Hex Tiles
   if (!ttData) {
     let bestDist = R * 0.88;
     for (const h of G.board.hexes) {
@@ -2891,10 +3473,13 @@ canvasEl.addEventListener('mousemove', ev => {
     }
   }
 
-  const changed = (nextHex !== hoveredHexId || nextVert !== hoveredVertexId || nextHarbor !== hoveredHarborIdx);
+  const changed = (nextHex !== hoveredHexId || nextVert !== hoveredVertexId || nextEdge !== hoveredEdgeId || nextHarbor !== hoveredHarborIdx);
   hoveredHexId = nextHex;
   hoveredVertexId = nextVert;
+  hoveredEdgeId = nextEdge;
   hoveredHarborIdx = nextHarbor;
+  canvasEl.style.cursor = (nextEdge !== null || (nextVert !== null && highlightedVerts.has(nextVert)) || (G.phase === 'movingRobber' && nextHex !== null && nextHex !== G.robberHex))
+    ? 'pointer' : 'default';
   if (changed) drawBoard();
 
   if (ttData) showTooltip(ev, ttData);
@@ -2902,7 +3487,8 @@ canvasEl.addEventListener('mousemove', ev => {
 });
 
 canvasEl.addEventListener('mouseleave', () => {
-  hoveredHexId = null; hoveredVertexId = null; hoveredHarborIdx = null;
+  hoveredHexId = null; hoveredVertexId = null; hoveredEdgeId = null; hoveredHarborIdx = null;
+  canvasEl.style.cursor = 'default';
   hideTooltip();
   if (G) drawBoard();
 });
@@ -2915,37 +3501,57 @@ canvasEl.addEventListener('click', ev => {
   const {cx, cy, R} = geoCache;
   const toXY = (nx, ny) => [cx + nx*R, cy + ny*R];
 
+  // 1. Vertices checked FIRST so tapping a settlement/site never triggers an adjacent road!
   for (const vid of getHighlightedVerts()) {
     const [vx, vy] = toXY(G.board.vertices[vid].x, G.board.vertices[vid].y);
     if (Math.hypot(mx-vx, my-vy) <= Math.max(18, R*0.38)) {
       if (G.phase === 'setupSettlement') { placeSetupSett(vid); return; }
-      if (G.buildMode === 'settlement') {
-        spend(p, COSTS.settlement); G.buildings[vid]={pid:p.id,kind:'settlement'}; p.sett++; G.buildMode=null; recalcLongest();
-        addFeed(p.id, p.name, p.color, t('建造了新据点 (+1 VP)！','Built a new Outpost (+1 VP)!'), false, null);
-        checkWin(); renderAll(); return;
-      }
-      if (G.buildMode === 'city') {
+      const existing = G.buildings[vid];
+      if (existing && existing.pid === p.id && existing.kind === 'settlement' && (G.buildMode === null || G.buildMode === 'city') && canAfford(p, COSTS.city)) {
         spend(p, COSTS.city); G.buildings[vid].kind='city'; p.sett--; p.city++; G.buildMode=null;
         addFeed(p.id, p.name, p.color, t('升级为城堡 (+1 VP，产出翻倍)！','Upgraded to Citadel (+1 VP, 2× yield)!'), false, null);
         checkWin(); renderAll(); return;
       }
-    }
-  }
-
-  for (const eid of getHighlightedEdges()) {
-    const e = G.board.edges[eid];
-    const [x1,y1] = toXY(G.board.vertices[e.v1].x, G.board.vertices[e.v1].y);
-    const [x2,y2] = toXY(G.board.vertices[e.v2].x, G.board.vertices[e.v2].y);
-    if (Math.hypot(mx-(x1+x2)/2, my-(y1+y2)/2) <= Math.max(18, R*0.36)) {
-      if (G.phase === 'setupRoad') { placeSetupRoad(eid); return; }
-      if (G.buildMode === 'road') {
-        spend(p, COSTS.road); G.roads[eid]=p.id; p.road++; G.buildMode=null; recalcLongest();
-        addFeed(p.id, p.name, p.color, t(`修建道路（最长 ${p.longest}）。`,`Built road (longest ${p.longest}).`), false, null);
+      if (!existing && (G.buildMode === null || G.buildMode === 'settlement') && canAfford(p, COSTS.settlement)) {
+        spend(p, COSTS.settlement); G.buildings[vid]={pid:p.id,kind:'settlement'}; p.sett++; G.buildMode=null; recalcLongest();
+        addFeed(p.id, p.name, p.color, t('建造了新据点 (+1 VP)！','Built a new Outpost (+1 VP)!'), false, null);
         checkWin(); renderAll(); return;
       }
     }
   }
 
+  // 2. Highlighted Edges (Setup Road, Free Road Charter, or Direct On-Board Road Build!)
+  let bestClickEdge = null, bestClickDist = Math.max(18, R*0.34);
+  for (const eid of getHighlightedEdges()) {
+    const e = G.board.edges[eid];
+    const [x1,y1] = toXY(G.board.vertices[e.v1].x, G.board.vertices[e.v1].y);
+    const [x2,y2] = toXY(G.board.vertices[e.v2].x, G.board.vertices[e.v2].y);
+    const d = pointToSegDist(mx, my, x1, y1, x2, y2);
+    if (d < bestClickDist) {
+      bestClickDist = d;
+      bestClickEdge = eid;
+    }
+  }
+  if (bestClickEdge !== null) {
+    const eid = bestClickEdge;
+    if (G.phase === 'setupRoad') { placeSetupRoad(eid); return; }
+    if (G.phase === 'roadBuildingFree') {
+      G.roads[eid] = p.id; p.road++; G.freeRoadsLeft--; recalcLongest();
+      addFeed(p.id, p.name, p.color, t(`🛤️ 拓路令免费修建道路（最长 ${p.longest}）。`, `🛤️ Built free road via Road Charter (longest ${p.longest}).`), false, null);
+      if (G.freeRoadsLeft <= 0 || !legalRoads(p.id).length) {
+        G.freeRoadsLeft = 0;
+        G.phase = 'main';
+      }
+      checkWin(); renderAll(); return;
+    }
+    if (G.phase === 'main' && (G.buildMode === null || G.buildMode === 'road') && canAfford(p, COSTS.road)) {
+      spend(p, COSTS.road); G.roads[eid]=p.id; p.road++; G.buildMode=null; recalcLongest();
+      addFeed(p.id, p.name, p.color, t(`修建道路（最长 ${p.longest}）。`,`Built road (longest ${p.longest}).`), false, null);
+      checkWin(); renderAll(); return;
+    }
+  }
+
+  // 3. Robber Hex Click
   if (G.phase === 'movingRobber') {
     for (const h of G.board.hexes) {
       if (h.id === G.robberHex) continue;

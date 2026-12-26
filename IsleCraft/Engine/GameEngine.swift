@@ -22,6 +22,8 @@ public final class GameEngine: ObservableObject {
     @Published public private(set) var lastPayoutHexAmounts: [Int: Int] = [:]
     @Published public private(set) var lastRobberSteal: RobberStealEvent? = nil
     @Published public private(set) var robberStealEventId: Int = 0
+    @Published public private(set) var lastDevCardPlay: DevCardPlayEvent? = nil
+    @Published public private(set) var devCardPlayEventId: Int = 0
     @Published public private(set) var longestRoadHolderId: Int? = nil
     @Published public private(set) var largestArmyHolderId: Int? = nil
     @Published public private(set) var targetVP: Int = 10
@@ -150,6 +152,8 @@ public final class GameEngine: ObservableObject {
         self.lastPayoutHexAmounts = [:]
         self.lastRobberSteal = nil
         self.robberStealEventId = 0
+        self.lastDevCardPlay = nil
+        self.devCardPlayEventId = 0
         self.longestRoadHolderId = nil
         self.largestArmyHolderId = nil
         self.buildToolMode = .none
@@ -713,13 +717,25 @@ public final class GameEngine: ObservableObject {
         let pid = currentPlayerIndex
         guard let idx = findPlayableCardIndex(type: .knight, cardId: cardId, for: pid) else { return false }
 
+        let prevArmyHolder = largestArmyHolderId
         players[pid].devCards[idx].played = true
         players[pid].knightsPlayed += 1
         devCardPlayedThisTurn = true
         buildToolMode = .none
         returnToPreRollAfterRobber = (phase == .preRoll)
         recalculateLargestArmy()
+        let claimedArmy = (largestArmyHolderId == pid && prevArmyHolder != pid)
         triggerSound(.robberHorn)
+
+        let kCount = players[pid].knightsPlayed
+        lastDevCardPlay = DevCardPlayEvent(
+            playerId: pid,
+            cardType: .knight,
+            detailZh: claimedArmy ? "累计 \(kCount) 名卫兵 · 👑 夺得最大卫队 (+2 VP)！" : "累计 \(kCount) 名卫兵 · 即将调动海盗",
+            detailEn: claimedArmy ? "\(kCount) Guards · 👑 Claimed Largest Guard (+2 VP)!" : "\(kCount) Guards · Relocating Bandit",
+            claimedLargestArmy: claimedArmy
+        )
+        devCardPlayEventId += 1
 
         appendFeed(
             speakerId: pid,
@@ -727,8 +743,8 @@ public final class GameEngine: ObservableObject {
             speakerColor: players[pid].color,
             category: .devCard,
             message: language.t(
-                "打出了【巡岛卫兵】（累计 \(players[pid].knightsPlayed) 名），准备调动海盗。",
-                "Played [Island Guard] (\(players[pid].knightsPlayed) total) to relocate the Bandit."
+                "打出了【巡岛卫兵】（累计 \(kCount) 名），准备调动海盗。",
+                "Played [Island Guard] (\(kCount) total) to relocate the Bandit."
             )
         )
 
@@ -750,6 +766,15 @@ public final class GameEngine: ObservableObject {
         buildToolMode = .none
         returnToPreRollAfterFreeRoads = false
         triggerSound(.cardFlick)
+
+        lastDevCardPlay = DevCardPlayEvent(
+            playerId: pid,
+            cardType: .roadBuilding,
+            detailZh: "免费修建 \(remainingAllowance) 条道路！",
+            detailEn: "Build \(remainingAllowance) Free Roads!",
+            totalGainCount: remainingAllowance
+        )
+        devCardPlayEventId += 1
 
         appendFeed(
             speakerId: pid,
@@ -776,6 +801,17 @@ public final class GameEngine: ObservableObject {
         buildToolMode = .none
         triggerSound(.harborChime)
 
+        lastDevCardPlay = DevCardPlayEvent(
+            playerId: pid,
+            cardType: .yearOfPlenty,
+            detailZh: "免费领取 \(first.emoji)\(first.name(.zh)) + \(second.emoji)\(second.name(.zh))！",
+            detailEn: "Claimed \(first.emoji)\(first.name(.en)) + \(second.emoji)\(second.name(.en))!",
+            affectedResource: first,
+            secondaryResource: second,
+            totalGainCount: 2
+        )
+        devCardPlayEventId += 1
+
         appendFeed(
             speakerId: pid,
             speakerName: players[pid].name,
@@ -798,16 +834,35 @@ public final class GameEngine: ObservableObject {
         players[pid].devCards[idx].played = true
         devCardPlayedThisTurn = true
         var totalClaimed = 0
+        var losses: [Int: Int] = [:]
         for otherId in players.indices where otherId != pid {
             let amt = players[otherId].count(of: resource)
             if amt > 0 {
                 players[otherId].resources[resource] = 0
                 players[pid].resources[resource, default: 0] += amt
                 totalClaimed += amt
+                losses[otherId] = amt
             }
         }
         buildToolMode = .none
         triggerSound(.harborChime)
+
+        let lossTextZh = losses.sorted(by: { $0.key < $1.key }).map { "\(players[$0.key].name) -\($0.value)" }.joined(separator: " · ")
+        let lossTextEn = losses.sorted(by: { $0.key < $1.key }).map { "\(players[$0.key].name) -\($0.value)" }.joined(separator: " · ")
+        lastDevCardPlay = DevCardPlayEvent(
+            playerId: pid,
+            cardType: .monopoly,
+            detailZh: totalClaimed > 0
+                ? "征收全岛 \(resource.emoji)\(resource.name(.zh)) 共 +\(totalClaimed) 张（\(lossTextZh)）"
+                : "征收全岛 \(resource.emoji)\(resource.name(.zh))（对手手中暂无）",
+            detailEn: totalClaimed > 0
+                ? "Claimed +\(totalClaimed) \(resource.emoji)\(resource.name(.en)) (\(lossTextEn))"
+                : "Decreed \(resource.emoji)\(resource.name(.en)) (none held by rivals)",
+            affectedResource: resource,
+            totalGainCount: totalClaimed,
+            victimLosses: losses
+        )
+        devCardPlayEventId += 1
 
         appendFeed(
             speakerId: pid,
@@ -815,8 +870,8 @@ public final class GameEngine: ObservableObject {
             speakerColor: players[pid].color,
             category: .devCard,
             message: language.t(
-                "打出了【商贸独占】，宣布征收全岛 \(resource.emoji)\(resource.name(language))，共获得 \(totalClaimed) 张！",
-                "Played [Trade Decree] on \(resource.emoji)\(resource.name(language)), claiming \(totalClaimed) cards!"
+                "打出了【商贸独占】，宣布征收全岛 \(resource.emoji)\(resource.name(language))，共获得 \(totalClaimed) 张\(losses.isEmpty ? "" : "（\(lossTextZh)）")！",
+                "Played [Trade Decree] on \(resource.emoji)\(resource.name(language)), claiming \(totalClaimed) cards\(losses.isEmpty ? "" : " (\(lossTextEn))")!"
             )
         )
         return true
@@ -903,6 +958,7 @@ public final class GameEngine: ObservableObject {
         incomingAITradeOffer = nil
         devCardPlayedThisTurn = false
         lastPayouts = []
+        lastDevCardPlay = nil
 
         currentPlayerIndex = (currentPlayerIndex + 1) % players.count
         turnNumber += 1

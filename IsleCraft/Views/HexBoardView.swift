@@ -114,7 +114,7 @@ public struct HexBoardView: View {
                         }
                     }
 
-                    // Layer 4: Pulsing Legal Edge Targets (Setup Road / Build Road / Road Charter)
+                    // Layer 4: Pulsing Legal Edge Targets (Direct 1-Tap Build Road / Setup Road / Road Charter)
                     ForEach(Array(highlightedEdges), id: \.self) { edgeId in
                         let edge = engine.board.edges[edgeId]
                         let p1 = screenPoint(engine.board.vertices[edge.v1].positionNormalized, origin: origin, scale: unitRadius)
@@ -122,19 +122,24 @@ public struct HexBoardView: View {
                         let mid = CGPoint(x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5)
                         let angle = atan2(p2.y - p1.y, p2.x - p1.x)
                         let length = hypot(p2.x - p1.x, p2.y - p1.y)
+                        let isSubtleDirectMode = (engine.phase == .mainActions && engine.buildToolMode == .none)
 
                         Button {
                             onEdgeTap(edgeId)
                         } label: {
                             ZStack {
                                 Capsule()
-                                    .fill(IsleTheme.goldAccent.opacity(pulseActive ? 0.92 : 0.60))
-                                    .frame(width: max(22, length * 0.68), height: max(9, unitRadius * 0.19))
+                                    .fill(IsleTheme.goldAccent.opacity(
+                                        isSubtleDirectMode
+                                            ? (pulseActive ? 0.68 : 0.36)
+                                            : (pulseActive ? 0.92 : 0.60)
+                                    ))
+                                    .frame(width: max(22, length * 0.68), height: max(8, unitRadius * (isSubtleDirectMode ? 0.16 : 0.19)))
                                     .overlay(
                                         Capsule()
-                                            .strokeBorder(Color.white.opacity(0.95), lineWidth: 1.5)
+                                            .strokeBorder(Color.white.opacity(isSubtleDirectMode ? 0.78 : 0.95), lineWidth: 1.4)
                                     )
-                                    .shadow(color: IsleTheme.goldAccent.opacity(0.8), radius: 5)
+                                    .shadow(color: IsleTheme.goldAccent.opacity(isSubtleDirectMode ? 0.45 : 0.8), radius: 5)
                             }
                             .frame(width: max(36, length * 0.85), height: 34)
                             .contentShape(Rectangle())
@@ -168,6 +173,14 @@ public struct HexBoardView: View {
                                         color: pColor,
                                         size: max(22, unitRadius * 0.44)
                                     )
+                                    if isUpgradeableCityTarget {
+                                        Text("⬆️🏰")
+                                            .font(.system(size: max(9, unitRadius * 0.18), weight: .black))
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 1)
+                                            .background(Capsule().fill(IsleTheme.oakDark).overlay(Capsule().strokeBorder(IsleTheme.goldAccent, lineWidth: 1)))
+                                            .offset(y: -unitRadius * 0.36)
+                                    }
                                 }
                                 .frame(width: max(40, unitRadius * 0.72), height: max(40, unitRadius * 0.72))
                                 .contentShape(Circle())
@@ -181,22 +194,27 @@ public struct HexBoardView: View {
                         }
                     }
 
-                    // Layer 6: Pulsing Legal Empty Vertex Targets (Setup Settlement / Build Settlement)
+                    // Layer 6: Pulsing Legal Empty Vertex Targets (Direct 1-Tap Build Outpost / Setup Settlement)
                     ForEach(Array(highlightedVertices), id: \.self) { vid in
                         if engine.buildings[vid] == nil {
                             let pt = screenPoint(engine.board.vertices[vid].positionNormalized, origin: origin, scale: unitRadius)
+                            let showHouseIcon = (engine.phase == .mainActions)
                             Button {
                                 onVertexTap(vid)
                             } label: {
                                 ZStack {
                                     Circle()
-                                        .fill(IsleTheme.goldAccent.opacity(pulseActive ? 0.34 : 0.16))
+                                        .fill(IsleTheme.goldAccent.opacity(pulseActive ? 0.36 : 0.16))
                                         .frame(width: max(32, unitRadius * 0.56), height: max(32, unitRadius * 0.56))
                                     Circle()
                                         .fill(IsleTheme.goldAccent)
-                                        .frame(width: max(15, unitRadius * 0.27), height: max(15, unitRadius * 0.27))
+                                        .frame(width: max(16, unitRadius * (showHouseIcon ? 0.34 : 0.27)), height: max(16, unitRadius * (showHouseIcon ? 0.34 : 0.27)))
                                         .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
                                         .shadow(color: .black.opacity(0.4), radius: 3)
+                                    if showHouseIcon {
+                                        Text("🏠")
+                                            .font(.system(size: max(9, unitRadius * 0.19)))
+                                    }
                                 }
                                 .frame(width: 40, height: 40)
                                 .contentShape(Circle())
@@ -323,20 +341,31 @@ public struct HexBoardView: View {
         }
     }
 
-    // MARK: - Legal Highlight Computation (Only When Current Seat Is Human!)
+    // MARK: - Legal Highlight Computation (Catan Universe Style Direct On-Board Building!)
 
     private func activeLegalVertices() -> Set<Int> {
         guard !engine.players.isEmpty, engine.currentPlayer.isHuman else { return [] }
+        let pid = engine.currentPlayerIndex
+        let player = engine.players[pid]
         switch engine.phase {
         case .setupSettlement:
             return Set(engine.legalSetupSettlementVertices())
         case .mainActions:
             switch engine.buildToolMode {
             case .settlement:
-                return Set(engine.legalSettlementVertices(for: engine.currentPlayerIndex))
+                return Set(engine.legalSettlementVertices(for: pid))
             case .city:
-                return Set(engine.legalCityVertices(for: engine.currentPlayerIndex))
-            default:
+                return Set(engine.legalCityVertices(for: pid))
+            case .none:
+                var spots = Set<Int>()
+                if player.canAfford(BuildCost.settlement) {
+                    spots.formUnion(engine.legalSettlementVertices(for: pid))
+                }
+                if player.canAfford(BuildCost.city) {
+                    spots.formUnion(engine.legalCityVertices(for: pid))
+                }
+                return spots
+            case .road:
                 return []
             }
         default:
@@ -346,14 +375,19 @@ public struct HexBoardView: View {
 
     private func activeLegalEdges() -> Set<Int> {
         guard !engine.players.isEmpty, engine.currentPlayer.isHuman else { return [] }
+        let pid = engine.currentPlayerIndex
+        let player = engine.players[pid]
         switch engine.phase {
         case .setupRoad(_, let anchor):
             return Set(engine.legalSetupRoadEdges(from: anchor))
         case .roadBuildingFree:
-            return Set(engine.legalRoadEdges(for: engine.currentPlayerIndex))
+            return Set(engine.legalRoadEdges(for: pid))
         case .mainActions:
             if engine.buildToolMode == .road {
-                return Set(engine.legalRoadEdges(for: engine.currentPlayerIndex))
+                return Set(engine.legalRoadEdges(for: pid))
+            }
+            if engine.buildToolMode == .none && player.canAfford(BuildCost.road) {
+                return Set(engine.legalRoadEdges(for: pid))
             }
             return []
         default:

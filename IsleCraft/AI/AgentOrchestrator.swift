@@ -466,15 +466,23 @@ public final class AgentOrchestrator: ObservableObject {
         case .playKnight:
             consecutiveMainActionsThisTurn += 1
             _ = engine.playKnight()
+            let cardPauseNs: UInt64 = engine.agentSpeed == .fast ? 500_000_000 : 1_200_000_000
+            try? await Task.sleep(nanoseconds: cardPauseNs)
         case .playRoadBuilding:
             consecutiveMainActionsThisTurn += 1
             _ = engine.playRoadBuilding()
+            let cardPauseNs: UInt64 = engine.agentSpeed == .fast ? 500_000_000 : 1_100_000_000
+            try? await Task.sleep(nanoseconds: cardPauseNs)
         case .playYearOfPlenty(let r1, let r2):
             consecutiveMainActionsThisTurn += 1
             _ = engine.playYearOfPlenty(first: r1, second: r2)
+            let cardPauseNs: UInt64 = engine.agentSpeed == .fast ? 500_000_000 : 1_200_000_000
+            try? await Task.sleep(nanoseconds: cardPauseNs)
         case .playMonopoly(let r):
             consecutiveMainActionsThisTurn += 1
             _ = engine.playMonopoly(resource: r)
+            let cardPauseNs: UInt64 = engine.agentSpeed == .fast ? 500_000_000 : 1_300_000_000
+            try? await Task.sleep(nanoseconds: cardPauseNs)
         case .bankTrade(let give, let receive):
             consecutiveMainActionsThisTurn += 1
             _ = engine.executeBankTrade(give: give, receive: receive)

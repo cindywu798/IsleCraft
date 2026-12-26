@@ -176,9 +176,12 @@ public struct TopOakStatusBar: View {
         case .roadBuildingFree(let rem):
             return lang.t("\(p.name)：拓路令生效，点击棋盘修免费道路（余 \(rem) 条）", "\(p.name): Road Charter — place \(rem) free road(s)")
         case .mainActions:
-            return p.isHuman
-                ? lang.t("第 \(engine.turnNumber) 回合 · \(p.name)：建造、交易或结束回合", "Turn \(engine.turnNumber) · \(p.name): Build, Trade, or End Turn")
-                : lang.t("第 \(engine.turnNumber) 回合 · \(p.name) 行动中", "Turn \(engine.turnNumber) · \(p.name)'s Turn")
+            if p.isHuman {
+                return engine.buildToolMode == .none
+                    ? lang.t("第 \(engine.turnNumber) 回合 · \(p.name)：直接点棋盘发光处修路/建据点/升城堡", "Turn \(engine.turnNumber) · \(p.name): Tap glowing board spots directly to build")
+                    : lang.t("第 \(engine.turnNumber) 回合 · \(p.name)：点击棋盘完成建造，或切换操作", "Turn \(engine.turnNumber) · \(p.name): Tap glowing board spot to build")
+            }
+            return lang.t("第 \(engine.turnNumber) 回合 · \(p.name) 行动中", "Turn \(engine.turnNumber) · \(p.name)'s Turn")
         case .gameOver(let winnerId):
             return lang.t("🏆 \(engine.players[winnerId].name) 赢得本局胜利！", "🏆 \(engine.players[winnerId].name) Wins IsleCraft!")
         }
@@ -549,6 +552,160 @@ public struct TopOceanEventBanner: View {
     }
 }
 
+/// Catan Universe-style prominent framed Tabletop Card Reveal whenever ANY player plays a Progress/Functional Card.
+/// Anchored neatly over the top-left open ocean corner so it never covers the center hex island!
+public struct PlayedDevCardBanner: View {
+    @ObservedObject public var engine: GameEngine
+
+    @State private var isVisible: Bool = false
+    @State private var hideTask: Task<Void, Never>? = nil
+
+    private func cardGradient(for type: DevCardType) -> [Color] {
+        switch type {
+        case .knight:
+            return [Color(red: 0.66, green: 0.16, blue: 0.14), Color(red: 0.34, green: 0.08, blue: 0.08)]
+        case .roadBuilding:
+            return [Color(red: 0.14, green: 0.48, blue: 0.28), Color(red: 0.08, green: 0.27, blue: 0.16)]
+        case .yearOfPlenty:
+            return [Color(red: 0.78, green: 0.52, blue: 0.08), Color(red: 0.47, green: 0.29, blue: 0.04)]
+        case .monopoly:
+            return [Color(red: 0.45, green: 0.22, blue: 0.68), Color(red: 0.24, green: 0.10, blue: 0.40)]
+        case .victoryPoint:
+            return [Color(red: 0.72, green: 0.54, blue: 0.12), Color(red: 0.42, green: 0.30, blue: 0.06)]
+        }
+    }
+
+    public var body: some View {
+        let lang = engine.language
+
+        Group {
+            if isVisible,
+               let event = engine.lastDevCardPlay,
+               engine.players.indices.contains(event.playerId) {
+                let actor = engine.players[event.playerId]
+                let colors = cardGradient(for: event.cardType)
+
+                VStack(spacing: 8) {
+                    // Actor Header Strip
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(actor.color.color)
+                            .frame(width: 10, height: 10)
+                            .overlay(Circle().strokeBorder(Color.white, lineWidth: 1.2))
+                        Text(lang.t("\(actor.name) 打出功能牌", "\(actor.name) Played Card"))
+                            .font(.system(size: 11, weight: .black, design: .serif))
+                            .foregroundColor(IsleTheme.goldAccent)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.black.opacity(0.36)))
+
+                    // Illustrated Medallion Emblem
+                    ZStack {
+                        Circle()
+                            .fill(Color.white.opacity(0.16))
+                            .frame(width: 62, height: 62)
+                            .overlay(Circle().strokeBorder(IsleTheme.goldAccent.opacity(0.9), lineWidth: 2))
+                        Text(event.cardType.emoji)
+                            .font(.system(size: 34))
+                    }
+
+                    // Card Title
+                    Text(event.cardType.name(lang))
+                        .font(.system(size: 16, weight: .black, design: .serif))
+                        .foregroundColor(.white)
+
+                    // Specific Visual Effect Chips (Resources / Largest Guard / Monopoly Losses)
+                    if event.cardType == .yearOfPlenty, let r1 = event.affectedResource, let r2 = event.secondaryResource {
+                        HStack(spacing: 6) {
+                            Text("+1 \(r1.emoji)\(r1.name(lang))")
+                                .font(.caption2.weight(.black))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(r1.cardColor).overlay(Capsule().strokeBorder(Color.white.opacity(0.65), lineWidth: 1)))
+                            Text("+1 \(r2.emoji)\(r2.name(lang))")
+                                .font(.caption2.weight(.black))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(r2.cardColor).overlay(Capsule().strokeBorder(Color.white.opacity(0.65), lineWidth: 1)))
+                        }
+                    } else if event.cardType == .monopoly, let res = event.affectedResource {
+                        VStack(spacing: 4) {
+                            Text(lang.t("征收 \(res.emoji)\(res.name(lang)) 共 +\(event.totalGainCount) 张", "Claimed +\(event.totalGainCount) \(res.emoji)\(res.name(lang))"))
+                                .font(.caption.weight(.black))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 9)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(res.cardColor).overlay(Capsule().strokeBorder(IsleTheme.goldAccent, lineWidth: 1.2)))
+                            if !event.victimLosses.isEmpty {
+                                HStack(spacing: 5) {
+                                    ForEach(event.victimLosses.sorted(by: { $0.key < $1.key }), id: \.key) { vid, amt in
+                                        if engine.players.indices.contains(vid) {
+                                            Text("\(engine.players[vid].name) -\(amt)")
+                                                .font(.system(size: 10, weight: .bold))
+                                                .foregroundColor(IsleTheme.parchment)
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 1.5)
+                                                .background(Capsule().fill(Color.black.opacity(0.35)))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Text(lang == .zh ? event.detailZh : event.detailEn)
+                            .font(.caption.weight(.bold))
+                            .foregroundColor(IsleTheme.parchment)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Color.black.opacity(0.28)))
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .frame(width: 215)
+                .background(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .strokeBorder(IsleTheme.goldAccent, lineWidth: 2.6)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
+                                .padding(4)
+                        )
+                        .shadow(color: .black.opacity(0.55), radius: 14, y: 6)
+                )
+                .transition(.move(edge: .leading).combined(with: .scale(scale: 0.88)).combined(with: .opacity))
+                .allowsHitTesting(false)
+            }
+        }
+        .onChange(of: engine.devCardPlayEventId) { newId in
+            guard newId > 0 else {
+                isVisible = false
+                return
+            }
+            hideTask?.cancel()
+            withAnimation(.spring(response: 0.30, dampingFraction: 0.68)) {
+                isVisible = true
+            }
+            hideTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 4_600_000_000)
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 0.28)) {
+                    isVisible = false
+                }
+            }
+        }
+    }
+}
+
 // MARK: - Bottom Hand & Build Command Dock
 
 public struct BottomHandActionDock: View {
@@ -616,6 +773,85 @@ public struct BottomHandActionDock: View {
                                     compact: false,
                                     onHoverChange: onHoverChange
                                 )
+                            }
+
+                            // Catan Universe Style Visible Functional / Progress Cards right in your Hand!
+                            if !player.unplayedDevCards.isEmpty {
+                                Divider()
+                                    .frame(height: 54)
+                                    .background(IsleTheme.parchmentEdge)
+
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    HStack(spacing: 6) {
+                                        ForEach(player.unplayedDevCards) { card in
+                                            let playableNow = isMyTurn && engine.canPlayDevCard(card, by: player.id)
+                                            Button {
+                                                guard playableNow else {
+                                                    onOpenDevCards()
+                                                    return
+                                                }
+                                                switch card.type {
+                                                case .knight:
+                                                    _ = engine.playKnight(cardId: card.id)
+                                                case .roadBuilding:
+                                                    _ = engine.playRoadBuilding(cardId: card.id)
+                                                case .yearOfPlenty, .monopoly, .victoryPoint:
+                                                    onOpenDevCards()
+                                                }
+                                            } label: {
+                                                VStack(spacing: 2) {
+                                                    Text(card.type.emoji)
+                                                        .font(.system(size: 18))
+                                                    Text(card.type.name(lang))
+                                                        .font(.system(size: 9.5, weight: .heavy, design: .serif))
+                                                        .foregroundColor(.white)
+                                                        .lineLimit(1)
+                                                    Text(card.type == .victoryPoint
+                                                         ? "+1 VP"
+                                                         : (playableNow ? lang.t("打出", "PLAY") : lang.t("下回合", "NEXT")))
+                                                        .font(.system(size: 8.5, weight: .black, design: .rounded))
+                                                        .foregroundColor(playableNow ? IsleTheme.inkDark : Color.white.opacity(0.85))
+                                                        .padding(.horizontal, 5)
+                                                        .padding(.vertical, 1)
+                                                        .background(Capsule().fill(playableNow ? IsleTheme.goldAccent : Color.black.opacity(0.32)))
+                                                }
+                                                .frame(width: 58, height: 70)
+                                                .padding(.horizontal, 3)
+                                                .background(
+                                                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                                        .fill(
+                                                            LinearGradient(
+                                                                colors: card.type == .victoryPoint
+                                                                    ? [Color(red: 0.78, green: 0.56, blue: 0.14), Color(red: 0.48, green: 0.32, blue: 0.06)]
+                                                                    : [Color(red: 0.52, green: 0.28, blue: 0.78), Color(red: 0.30, green: 0.14, blue: 0.50)],
+                                                                startPoint: .topLeading,
+                                                                endPoint: .bottomTrailing
+                                                            )
+                                                        )
+                                                        .overlay(
+                                                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                                                .strokeBorder(playableNow ? IsleTheme.goldAccent : Color.white.opacity(0.45), lineWidth: playableNow ? 2.2 : 1.2)
+                                                        )
+                                                        .shadow(color: playableNow ? IsleTheme.goldAccent.opacity(0.45) : .black.opacity(0.22), radius: playableNow ? 6 : 3, y: 2)
+                                                )
+                                                .opacity(playableNow || card.type == .victoryPoint ? 1.0 : 0.72)
+                                            }
+                                            .buttonStyle(.plain)
+                                            .onHover { hovering in
+                                                onHoverChange?(hovering ? HoverTooltipInfo(
+                                                    icon: card.type.emoji,
+                                                    title: "\(card.type.name(lang)) (\(lang.t("功能牌", "Progress Card")))",
+                                                    subtitle: card.type == .victoryPoint
+                                                        ? lang.t("隐藏胜利点（自动计入你的总分）", "Hidden Victory Point (auto-counted)")
+                                                        : (playableNow ? lang.t("✨ 点击直接打出此功能牌！", "✨ Click to play this card now!") : lang.t("本回合刚购买，下回合起可打出", "Bought this turn — playable next turn")),
+                                                    detail: card.type.description(lang),
+                                                    accentColor: IsleTheme.llmViolet
+                                                ) : nil)
+                                            }
+                                        }
+                                    }
+                                }
+                                .frame(maxWidth: 205)
                             }
                         }
                     }
@@ -936,6 +1172,34 @@ public struct PlayersScoreboardView: View {
                                             .padding(.horizontal, 5)
                                             .padding(.vertical, 1)
                                             .background(Capsule().fill(IsleTheme.crimsonAccent))
+                                    }
+                                }
+
+                                if let dc = engine.lastDevCardPlay {
+                                    if dc.cardType == .monopoly {
+                                        if dc.playerId == player.id && dc.totalGainCount > 0 {
+                                            Text("+\(dc.totalGainCount)👑")
+                                                .font(.system(size: 9, weight: .black, design: .rounded))
+                                                .foregroundColor(.white)
+                                                .padding(.horizontal, 5)
+                                                .padding(.vertical, 1)
+                                                .background(Capsule().fill(IsleTheme.llmViolet))
+                                        } else if let lost = dc.victimLosses[player.id], lost > 0 {
+                                            Text("-\(lost)👑")
+                                                .font(.system(size: 9, weight: .black, design: .rounded))
+                                                .foregroundColor(.white)
+                                                .padding(.horizontal, 5)
+                                                .padding(.vertical, 1)
+                                                .background(Capsule().fill(IsleTheme.crimsonAccent))
+                                        }
+                                    } else if dc.playerId == player.id {
+                                        Text("\(dc.cardType.emoji)\(dc.cardType.name(lang))")
+                                            .font(.system(size: 8.5, weight: .black, design: .rounded))
+                                            .foregroundColor(IsleTheme.inkDark)
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 1)
+                                            .background(Capsule().fill(IsleTheme.goldAccent))
+                                            .lineLimit(1)
                                     }
                                 }
                             }

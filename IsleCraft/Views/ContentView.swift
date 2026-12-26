@@ -143,6 +143,20 @@ public struct ContentView: View {
                             .padding(.top, 10)
                     }
 
+                    // Catan Universe Style Framed Played Functional Card Reveal (Top-Left Ocean Corner)
+                    if hoveredTooltip == nil {
+                        VStack {
+                            HStack {
+                                PlayedDevCardBanner(engine: engine)
+                                    .padding(.leading, 14)
+                                    .padding(.top, 48)
+                                Spacer()
+                            }
+                            Spacer()
+                        }
+                        .allowsHitTesting(false)
+                    }
+
                     // Rich Hover / Tap Inspection Tooltip
                     if let tooltip = hoveredTooltip {
                         HStack {
@@ -240,6 +254,17 @@ public struct ContentView: View {
                 if hoveredTooltip == nil {
                     TopOceanEventBanner(engine: engine)
                         .padding(.top, 8)
+                    VStack {
+                        HStack {
+                            PlayedDevCardBanner(engine: engine)
+                                .scaleEffect(0.82, anchor: .topLeading)
+                                .padding(.leading, 8)
+                                .padding(.top, 42)
+                            Spacer()
+                        }
+                        Spacer()
+                    }
+                    .allowsHitTesting(false)
                 }
                 if let tooltip = hoveredTooltip {
                     HoverTooltipBanner(info: tooltip)
@@ -344,14 +369,19 @@ public struct ContentView: View {
 
     private func handleVertexTap(_ vertexId: Int) {
         guard engine.currentPlayer.isHuman else { return }
+        let pid = engine.currentPlayerIndex
         switch engine.phase {
         case .setupSettlement:
             _ = engine.placeSetupSettlement(vertexId: vertexId)
         case .mainActions:
-            if engine.buildToolMode == .settlement {
-                _ = engine.buildSettlement(vertexId: vertexId)
-            } else if engine.buildToolMode == .city {
+            if let existing = engine.buildings[vertexId],
+               existing.playerId == pid,
+               existing.kind == .settlement,
+               (engine.buildToolMode == .none || engine.buildToolMode == .city) {
                 _ = engine.buildCity(vertexId: vertexId)
+            } else if engine.buildings[vertexId] == nil,
+                      (engine.buildToolMode == .none || engine.buildToolMode == .settlement) {
+                _ = engine.buildSettlement(vertexId: vertexId)
             }
         default:
             break
@@ -366,7 +396,7 @@ public struct ContentView: View {
         case .roadBuildingFree:
             _ = engine.buildRoad(edgeId: edgeId, free: true)
         case .mainActions:
-            if engine.buildToolMode == .road {
+            if engine.buildToolMode == .none || engine.buildToolMode == .road {
                 _ = engine.buildRoad(edgeId: edgeId, free: false)
             }
         default:

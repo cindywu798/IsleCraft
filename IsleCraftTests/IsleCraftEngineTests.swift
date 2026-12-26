@@ -313,4 +313,54 @@ final class IsleCraftEngineTests: XCTestCase {
             }
         }
     }
+
+    // MARK: - 8. Prominent Played Functional Card Event Tracking (Monopoly & Year of Plenty)
+
+    func testPlayedDevCardEventTracking() {
+        let settings = MatchSettings(seats: SeatConfiguration.defaultSeats(lang: .zh))
+        let engine = GameEngine(settings: settings, seed: 42, language: .zh)
+        engine.soundEnabled = false
+
+        while engine.isInSetup {
+            let dec = LocalStrategyAgent.decideNextAction(engine: engine, playerId: engine.currentPlayerIndex, allowPlayerTradeProposal: false)
+            switch dec.action {
+            case .placeSetupSettlement(let v): _ = engine.placeSetupSettlement(vertexId: v)
+            case .placeSetupRoad(let e): _ = engine.placeSetupRoad(edgeId: e)
+            default: break
+            }
+        }
+
+        _ = engine.rollDice(forcedRoll: (4, 4))
+        XCTAssertEqual(engine.phase, .mainActions)
+
+        // Seed player 0 with a Monopoly card bought on a previous turn, and rivals with Ore
+        let monoCard = OwnedDevCard(type: .monopoly, purchasedTurn: 0)
+        engine.players[0].devCards.append(monoCard)
+        engine.players[1].resources[.ore] = 2
+        engine.players[2].resources[.ore] = 1
+        engine.players[3].resources[.ore] = 0
+
+        XCTAssertTrue(engine.playMonopoly(resource: .ore, cardId: monoCard.id))
+        XCTAssertEqual(engine.devCardPlayEventId, 1)
+        XCTAssertEqual(engine.lastDevCardPlay?.playerId, 0)
+        XCTAssertEqual(engine.lastDevCardPlay?.cardType, .monopoly)
+        XCTAssertEqual(engine.lastDevCardPlay?.affectedResource, .ore)
+        XCTAssertEqual(engine.lastDevCardPlay?.totalGainCount, 3)
+        XCTAssertEqual(engine.lastDevCardPlay?.victimLosses[1], 2)
+        XCTAssertEqual(engine.lastDevCardPlay?.victimLosses[2], 1)
+
+        // Advance to player 1 and verify Year of Plenty event tracking
+        XCTAssertTrue(engine.endTurn())
+        XCTAssertNil(engine.lastDevCardPlay)
+        _ = engine.rollDice(forcedRoll: (3, 3))
+        let yopCard = OwnedDevCard(type: .yearOfPlenty, purchasedTurn: 0)
+        engine.players[1].devCards.append(yopCard)
+        XCTAssertTrue(engine.playYearOfPlenty(first: .wood, second: .brick, cardId: yopCard.id))
+        XCTAssertEqual(engine.devCardPlayEventId, 2)
+        XCTAssertEqual(engine.lastDevCardPlay?.playerId, 1)
+        XCTAssertEqual(engine.lastDevCardPlay?.cardType, .yearOfPlenty)
+        XCTAssertEqual(engine.lastDevCardPlay?.affectedResource, .wood)
+        XCTAssertEqual(engine.lastDevCardPlay?.secondaryResource, .brick)
+    }
 }
+
