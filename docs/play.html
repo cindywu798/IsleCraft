@@ -228,6 +228,31 @@
     background: var(--crimson); color: #fff; font-size: 9px; font-weight: 900;
     padding: 1px 5px; border-radius: 999px;
   }
+
+  /* Incoming AI Trade Proposal Banner (Bottom edge of board, never blocks center hexes!) */
+  #incomingTradeBanner {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    z-index: 24;
+    display: none;
+    background: linear-gradient(180deg, #f9f3e5, #efe4cd);
+    border: 2.2px solid var(--oak-mid);
+    border-radius: 16px;
+    padding: 11px 14px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.48);
+    color: var(--ink);
+  }
+  #incomingTradeBanner.show { display: flex; flex-direction: column; gap: 8px; }
+  .inc-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .inc-bundle {
+    display: inline-flex; flex-direction: column; gap: 2px;
+    background: rgba(235,224,199,0.75); border: 1px solid var(--parchment-edge);
+    border-radius: 10px; padding: 5px 9px;
+  }
+  .inc-bundle small { font-size: 10px; font-weight: 800; }
+  .inc-bundle strong { font-size: 13.5px; font-weight: 900; }
   .btn {
     border: 1.2px solid rgba(204,155,92,0.75);
     border-radius: 9px;
@@ -612,6 +637,9 @@
         <div class="dice-tray-pair" id="diceTrayPair"></div>
         <div id="diceTrayLabel"></div>
       </div>
+
+      <!-- Incoming AI Trade Proposal Banner (Decline / Counter-Offer / Accept) -->
+      <div id="incomingTradeBanner"></div>
     </div>
     <div class="dock">
       <div class="dock-row">
@@ -759,6 +787,59 @@
     <h3 id="robberVictimTitle" style="margin:0 0 8px;">🏴‍☠️ 选择要抽取手牌的对手</h3>
     <div id="robberVictimSub" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></div>
     <div id="robberVictimList" style="display:flex;flex-direction:column;gap:8px;"></div>
+  </div>
+</div>
+
+<!-- Catan Universe Style Counter-Offer / Negotiation Modal (Responding to AI Proposal) -->
+<div class="modal-backdrop" id="counterTradeModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3 id="counterTitle" style="margin:0;">🤝 交易协商 / 还价</h3>
+      <div style="display:flex;gap:6px;">
+        <button class="btn" onclick="closeCounterTradeModal()" id="counterBackBtn">返回</button>
+        <button class="btn btn-red" onclick="declineFromCounterModal()" id="counterDeclineBtn">婉拒结束</button>
+      </div>
+    </div>
+
+    <div id="counterOrigSummary" style="background:#fff;border:1.5px solid var(--parchment-edge);border-radius:11px;padding:8px 10px;margin-bottom:9px;font-size:12px;"></div>
+
+    <div class="trade-table">
+      <div class="trade-tray" id="counterGiveTrayBox">
+        <div class="tray-head">
+          <span id="counterGiveHdr">📤 你愿意给出（点撤回）</span>
+          <button class="tray-clear" onclick="clearCounterSide('give')" id="clearCounterGiveBtn">清空</button>
+        </div>
+        <div class="tray-cards" id="counterGiveTrayCards"></div>
+      </div>
+      <div class="swap-emblem">⇄</div>
+      <div class="trade-tray" id="counterWantTrayBox">
+        <div class="tray-head">
+          <span id="counterWantHdr">📥 要求对方给（点撤回）</span>
+          <button class="tray-clear" onclick="clearCounterSide('want')" id="clearCounterWantBtn">清空</button>
+        </div>
+        <div class="tray-cards" id="counterWantTrayCards"></div>
+      </div>
+    </div>
+
+    <div class="tap-strip">
+      <div class="tap-strip-head">
+        <span id="counterGiveStripTitle">👇 直接点击你的资源卡调整「你给出」</span>
+        <span id="counterGiveStripTotal" style="color:var(--muted)"></span>
+      </div>
+      <div class="tap-card-grid" id="counterGiveCardGrid"></div>
+    </div>
+
+    <div class="tap-strip">
+      <div class="tap-strip-head">
+        <span id="counterWantStripTitle">👇 直接点击向对方索要的资源卡</span>
+        <span id="counterWantStripHint" style="color:var(--emerald)">点一下 +1</span>
+      </div>
+      <div class="tap-card-grid" id="counterWantCardGrid"></div>
+    </div>
+
+    <input class="pitch-input" id="counterPitchInput" placeholder="砍价话术（可选）：加一块砖我就成交！" />
+    <button class="btn btn-green" style="width:100%;justify-content:center;padding:9px 14px;font-size:13px;" onclick="sendCounterToAI()" id="sendCounterBtn">📨 发送还价</button>
+    <div id="counterReplyArea"></div>
   </div>
 </div>
 
@@ -1005,12 +1086,15 @@ function startMatchWithConfig() {
     robberHex: board.desertId,
     buildings: {}, roads: {},
     longestHolder: null, largestHolder: null,
-    buildMode: null, lastDice: null, lastRollPlayerId: null, lastHexPayouts: {}, lastRobberSteal: null, targetVP: 10,
+    buildMode: null, lastDice: null, lastRollPlayerId: null, lastHexPayouts: {}, lastRobberSteal: null,
+    incomingAITrade: null, aiProposedThisTurn: false, targetVP: 10,
     feed: []
   };
   resetDiceAndToastTimers();
   const rvm = document.getElementById('robberVictimModal');
   if (rvm) rvm.classList.remove('open');
+  const ctm = document.getElementById('counterTradeModal');
+  if (ctm) ctm.classList.remove('open');
 
   addFeed(
     null,
@@ -1536,6 +1620,8 @@ function buyDevCard() {
 function endTurn() {
   if (G.phase !== 'main') return;
   G.buildMode = null;
+  G.incomingAITrade = null;
+  G.aiProposedThisTurn = false;
   G.cur = (G.cur + 1) % G.players.length;
   G.turn++;
   G.phase = 'preRoll';
@@ -1548,11 +1634,363 @@ const scoreVertex = vid => G.board.vertices[vid].hexes.reduce((s,h)=>s+(PIPS[G.b
 function scheduleAI(delayOverride) {
   if (aiTimer) clearTimeout(aiTimer);
   if (!G || G.phase === 'gameOver' || !G.players[G.cur].isAI) return;
+  if (G.incomingAITrade) return; // Pause AI while human responds or negotiates!
   const ms = (typeof delayOverride === 'number') ? delayOverride : (includeHuman ? 640 : 380);
   aiTimer = setTimeout(() => runAIStep(G.players[G.cur]), ms);
 }
 
+// Smart AI-to-Human trade proposal: when AI lacks 1 resource for a build & has spare cards, propose a realistic trade!
+function tryAIProposeTradeToHuman(p) {
+  if (!includeHuman || G.aiProposedThisTurn || G.incomingAITrade) return false;
+  const human = G.players[0];
+  if (!human || human.isAI || totalCards(human) === 0 || totalCards(p) < 2) return false;
+
+  // Check build goals where AI is missing exactly 1 card that the human holds
+  const goals = [COSTS.city, COSTS.settlement, COSTS.road, COSTS.dev];
+  let wantRes = null;
+  let giveRes = null;
+  for (const cost of goals) {
+    const missing = [];
+    for (const [r, req] of Object.entries(cost)) {
+      const diff = req - (p.res[r] || 0);
+      if (diff > 0) for (let k = 0; k < diff; k++) missing.push(r);
+    }
+    if (missing.length === 1 && human.res[missing[0]] > 0) {
+      const spare = RES_LIST.filter(r => r !== missing[0] && p.res[r] > (cost[r] || 0))
+        .sort((a,b) => (p.res[b] - (cost[b]||0)) - (p.res[a] - (cost[a]||0)))[0];
+      if (spare) {
+        wantRes = missing[0];
+        giveRes = spare;
+        break;
+      }
+    }
+  }
+  // Fallback occasional fair swap when AI holds >=2 of one resource and 0 of another that human holds
+  if (!wantRes && Math.random() < 0.35) {
+    const spare = RES_LIST.filter(r => p.res[r] >= 2).sort((a,b) => p.res[b] - p.res[a])[0];
+    const need = RES_LIST.filter(r => r !== spare && p.res[r] === 0 && human.res[r] > 0)[0];
+    if (spare && need) { wantRes = need; giveRes = spare; }
+  }
+  if (!wantRes || !giveRes) return false;
+
+  G.aiProposedThisTurn = true;
+  const aiGives = { [giveRes]: 1 };
+  const aiWants = { [wantRes]: 1 };
+  const msg = t(
+    `我用 1${RES_META[giveRes].emoji}${RES_META[giveRes].zh} 换你的 1${RES_META[wantRes].emoji}${RES_META[wantRes].zh} 怎么样？不满意可以直接点「还价」商量！`,
+    `Swap my 1${RES_META[giveRes].emoji} ${RES_META[giveRes].en} for your 1${RES_META[wantRes].emoji} ${RES_META[wantRes].en}? Tap Counter to negotiate!`
+  );
+  G.incomingAITrade = { fromId: p.id, aiGives, aiWants, msg };
+  addFeed(p.id, p.name, p.color, msg, true, t(`距离下一步建造只差 ${RES_META[wantRes].zh}，主动向你发起交易。`, `One ${RES_META[wantRes].en} away from next build — initiating trade.`));
+  renderAll();
+  return true;
+}
+
+// MARK: - Incoming AI Trade Banner & Two-Way Counter-Offer Negotiation
+let counterGive = {wood:0,brick:0,wool:0,grain:0,ore:0};
+let counterWant = {wood:0,brick:0,wool:0,grain:0,ore:0};
+let latestCounterDeal = null; // { humanGives, aiGives }
+
+function renderIncomingTradeBanner() {
+  const el = document.getElementById('incomingTradeBanner');
+  if (!el) return;
+  if (!G || !G.incomingAITrade) {
+    el.classList.remove('show');
+    return;
+  }
+  const inc = G.incomingAITrade;
+  const sender = G.players[inc.fromId];
+  const human = G.players[0];
+  const canAccept = RES_LIST.every(r => human.res[r] >= (inc.aiWants[r] || 0));
+
+  el.style.borderColor = sender.color;
+  el.innerHTML = `
+    <div class="inc-row">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:22px">${sender.avatar}</span>
+        <div>
+          <div style="font-weight:900;font-size:13px">${t(`${sender.name} 向你发起交易！`, `${sender.name} offers you a trade!`)} <small style="color:var(--muted)">🃏${totalCards(sender)}</small></div>
+          <div style="font-size:11.5px;color:var(--muted)">“${inc.msg}”</div>
+        </div>
+      </div>
+    </div>
+    <div class="inc-row">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="inc-bundle">
+          <small style="color:var(--emerald)">${t('对方给你','They Give')}</small>
+          <strong>${fmtBundle(inc.aiGives)}</strong>
+        </div>
+        <strong style="font-size:16px;color:var(--oak-mid)">⇄</strong>
+        <div class="inc-bundle">
+          <small style="color:var(--crimson)">${t('你给出','You Give')}</small>
+          <strong style="color:${canAccept?'var(--ink)':'var(--crimson)'}">${fmtBundle(inc.aiWants)}</strong>
+        </div>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;">
+        <button class="btn" onclick="respondIncomingTrade(false)">${t('婉拒','Decline')}</button>
+        <button class="btn btn-gold" onclick="openCounterTradeModal()">🤝 ${t('还价 / 协商','Counter')}</button>
+        <button class="btn btn-green" ${canAccept?'':'disabled'} onclick="respondIncomingTrade(true)">✅ ${t('成交','Accept')}</button>
+      </div>
+    </div>`;
+  el.classList.add('show');
+}
+
+function respondIncomingTrade(accept) {
+  if (!G || !G.incomingAITrade) return;
+  const inc = G.incomingAITrade;
+  const ai = G.players[inc.fromId];
+  const me = G.players[0];
+  if (accept) {
+    const ok = RES_LIST.every(r => ai.res[r] >= (inc.aiGives[r]||0) && me.res[r] >= (inc.aiWants[r]||0));
+    if (ok) {
+      RES_LIST.forEach(r => {
+        const g = inc.aiGives[r]||0, w = inc.aiWants[r]||0;
+        ai.res[r] -= g; me.res[r] += g;
+        me.res[r] -= w; ai.res[r] += w;
+      });
+      addFeed(0, me.name, me.color, t(`接受了 ${ai.name} 的交易：出 ${fmtBundle(inc.aiWants)} ⇄ 换回 ${fmtBundle(inc.aiGives)}！`, `Accepted ${ai.name}'s offer: gave ${fmtBundle(inc.aiWants)} ⇄ got ${fmtBundle(inc.aiGives)}!`), false, null);
+    }
+  } else {
+    addFeed(0, me.name, me.color, t(`婉拒了 ${ai.name} 的交易提议。`, `Declined ${ai.name}'s trade proposal.`), false, null);
+  }
+  G.incomingAITrade = null;
+  document.getElementById('counterTradeModal').classList.remove('open');
+  renderAll();
+  scheduleAI();
+}
+
+function openCounterTradeModal() {
+  if (!G || !G.incomingAITrade) return;
+  const inc = G.incomingAITrade;
+  const me = G.players[0];
+  counterGive = {wood:0,brick:0,wool:0,grain:0,ore:0};
+  counterWant = {wood:0,brick:0,wool:0,grain:0,ore:0};
+  RES_LIST.forEach(r => {
+    counterGive[r] = Math.min(inc.aiWants[r] || 0, me.res[r]);
+    counterWant[r] = inc.aiGives[r] || 0;
+  });
+  latestCounterDeal = null;
+  document.getElementById('counterPitchInput').value = '';
+  document.getElementById('counterReplyArea').innerHTML = '';
+  renderCounterTradeModal();
+  document.getElementById('counterTradeModal').classList.add('open');
+}
+function closeCounterTradeModal() { document.getElementById('counterTradeModal').classList.remove('open'); }
+function declineFromCounterModal() { respondIncomingTrade(false); }
+function clearCounterSide(side) {
+  if (side === 'give') counterGive = {wood:0,brick:0,wool:0,grain:0,ore:0};
+  else counterWant = {wood:0,brick:0,wool:0,grain:0,ore:0};
+  renderCounterTradeModal();
+}
+function addCounterGive(r) {
+  if (counterGive[r] < G.players[0].res[r]) { counterGive[r]++; renderCounterTradeModal(); }
+}
+function removeCounterGive(r) {
+  if (counterGive[r] > 0) { counterGive[r]--; renderCounterTradeModal(); }
+}
+function addCounterWant(r) {
+  if (counterWant[r] < 4) { counterWant[r]++; renderCounterTradeModal(); }
+}
+function removeCounterWant(r) {
+  if (counterWant[r] > 0) { counterWant[r]--; renderCounterTradeModal(); }
+}
+
+function renderCounterTradeModal() {
+  if (!G || !G.incomingAITrade) return;
+  const inc = G.incomingAITrade;
+  const ai = G.players[inc.fromId];
+  const me = G.players[0];
+
+  document.getElementById('counterTitle').textContent = t(`🤝 与 ${ai.name} 讨价还价`, `🤝 Negotiate with ${ai.name}`);
+  document.getElementById('counterBackBtn').textContent = t('返回','Back');
+  document.getElementById('counterDeclineBtn').textContent = t('婉拒结束','Decline');
+  document.getElementById('counterGiveHdr').textContent = t('📤 你愿意给出（点撤回）','📤 YOU GIVE (tap undo)');
+  document.getElementById('counterWantHdr').textContent = t('📥 要求对方给（点撤回）','📥 YOU WANT (tap undo)');
+  document.getElementById('clearCounterGiveBtn').textContent = t('清空','Clear');
+  document.getElementById('clearCounterWantBtn').textContent = t('清空','Clear');
+  document.getElementById('counterGiveStripTitle').textContent = t('👇 直接点击你的资源卡调整「你给出」','👇 Tap Your Cards to Adjust YOU GIVE');
+  document.getElementById('counterGiveStripTotal').textContent = t(`手牌 🃏${totalCards(me)}`,`Hand 🃏${totalCards(me)}`);
+  document.getElementById('counterWantStripTitle').textContent = t(`👇 直接点击向 ${ai.name} 索要的资源卡`,`👇 Tap Resources to Ask from ${ai.name}`);
+  document.getElementById('counterWantStripHint').textContent = t('点一下 +1','Tap +1');
+
+  document.getElementById('counterOrigSummary').innerHTML =
+    `<div style="display:flex;align-items:center;gap:8px"><span style="font-size:20px">${ai.avatar}</span><div><strong>${ai.name}</strong> <small style="color:var(--muted)">🃏${totalCards(ai)}</small><div style="color:var(--muted);margin-top:2px">${t(`原提议：对方出 ${fmtBundle(inc.aiGives)} ⇄ 换你的 ${fmtBundle(inc.aiWants)}`, `Original: They give ${fmtBundle(inc.aiGives)} ⇄ for your ${fmtBundle(inc.aiWants)}`)}</div></div></div>`;
+
+  const giveSum = RES_LIST.reduce((s,r)=>s+counterGive[r],0);
+  const wantSum = RES_LIST.reduce((s,r)=>s+counterWant[r],0);
+
+  document.getElementById('counterGiveTrayBox').classList.toggle('active-give', giveSum > 0);
+  document.getElementById('counterWantTrayBox').classList.toggle('active-get', wantSum > 0);
+  document.getElementById('clearCounterGiveBtn').style.display = giveSum > 0 ? 'inline' : 'none';
+  document.getElementById('clearCounterWantBtn').style.display = wantSum > 0 ? 'inline' : 'none';
+
+  const gItems = RES_LIST.filter(r => counterGive[r] > 0);
+  document.getElementById('counterGiveTrayCards').innerHTML = gItems.length
+    ? gItems.map(r => `<button class="tray-chip" style="background:linear-gradient(155deg,${RES_META[r].top},${RES_META[r].bot})" onclick="removeCounterGive('${r}')"><span class="minus-dot">−</span><span class="em">${RES_META[r].emoji}</span><span class="cnt">×${counterGive[r]}</span></button>`).join('')
+    : `<div class="tray-empty">${t('？留空 = 让对方<br>重新开价','? Empty = ask AI<br>to name price')}</div>`;
+
+  const wItems = RES_LIST.filter(r => counterWant[r] > 0);
+  document.getElementById('counterWantTrayCards').innerHTML = wItems.length
+    ? wItems.map(r => `<button class="tray-chip" style="background:linear-gradient(155deg,${RES_META[r].top},${RES_META[r].bot})" onclick="removeCounterWant('${r}')"><span class="minus-dot">−</span><span class="em">${RES_META[r].emoji}</span><span class="cnt">×${counterWant[r]}</span></button>`).join('')
+    : `<div class="tray-empty">${t('？留空 = 让对方<br>加码出价','? Empty = ask AI<br>to bid more')}</div>`;
+
+  document.getElementById('counterGiveCardGrid').innerHTML = RES_LIST.map(r => {
+    const m = RES_META[r];
+    const rem = Math.max(0, me.res[r] - counterGive[r]);
+    const sel = counterGive[r];
+    return `<button class="tap-res-card ${sel>0?'selected':''}" ${rem<=0?'disabled':''}
+      style="background:linear-gradient(150deg,${m.top},${m.bot})" onclick="addCounterGive('${r}')">
+      ${sel>0 ? `<span class="sel-badge">×${sel}</span>` : ''}
+      <span class="em">${m.emoji}</span><span class="nm">${m[lang]}</span><span class="sub">${t('余','Left')} ${rem}</span>
+    </button>`;
+  }).join('');
+
+  document.getElementById('counterWantCardGrid').innerHTML = RES_LIST.map(r => {
+    const m = RES_META[r];
+    const sel = counterWant[r];
+    return `<button class="tap-res-card ${sel>0?'selected':''}" ${sel>=4?'disabled':''}
+      style="background:linear-gradient(150deg,${m.top},${m.bot})" onclick="addCounterWant('${r}')">
+      ${sel>0 ? `<span class="sel-badge">×${sel}</span>` : ''}
+      <span class="em">${m.emoji}</span><span class="nm">${m[lang]}</span><span class="sub">${sel>0?`×${sel}`:t('点 +1','Tap +1')}</span>
+    </button>`;
+  }).join('');
+
+  const btn = document.getElementById('sendCounterBtn');
+  btn.disabled = !(giveSum > 0 || wantSum > 0);
+  btn.textContent = (giveSum > 0 && wantSum > 0)
+    ? t(`📨 发送还价给 ${ai.name}`, `📨 Send Counter-Offer to ${ai.name}`)
+    : t(`📢 开放式还价：让 ${ai.name} 重新开价`, `📢 Open Counter: Let ${ai.name} Propose`);
+}
+
+function sendCounterToAI() {
+  if (!G || !G.incomingAITrade) return;
+  const inc = G.incomingAITrade;
+  const ai = G.players[inc.fromId];
+  const me = G.players[0];
+  const giveSum = RES_LIST.reduce((s,r)=>s+counterGive[r],0);
+  const wantSum = RES_LIST.reduce((s,r)=>s+counterWant[r],0);
+  if (!giveSum && !wantSum) return;
+
+  const pitch = document.getElementById('counterPitchInput').value.trim();
+  const area = document.getElementById('counterReplyArea');
+  latestCounterDeal = null;
+
+  // Log human's counter-offer
+  if (giveSum > 0 && wantSum > 0) {
+    addFeed(0, me.name, me.color, t(`向 ${ai.name} 还价：我出 ${fmtBundle(counterGive)} 换你的 ${fmtBundle(counterWant)}${pitch?` — “${pitch}”`:''}`, `Countered ${ai.name}: give ${fmtBundle(counterGive)} for ${fmtBundle(counterWant)}`), false, null);
+  } else if (wantSum > 0) {
+    addFeed(0, me.name, me.color, t(`向 ${ai.name} 还价：我要 ${fmtBundle(counterWant)}，你重新开价吧！`, `Countered ${ai.name}: I want ${fmtBundle(counterWant)} — name your price!`), false, null);
+  } else {
+    addFeed(0, me.name, me.color, t(`向 ${ai.name} 还价：我出 ${fmtBundle(counterGive)}，你愿意加什么？`, `Countered ${ai.name}: offering ${fmtBundle(counterGive)} — what will you add?`), false, null);
+  }
+
+  // Case 1: Open-Ended Counter (Human left one side empty)
+  if (giveSum === 0 && wantSum > 0) {
+    const canGive = RES_LIST.every(r => ai.res[r] >= counterWant[r]);
+    if (!canGive) {
+      const msg = t('我手里没那么多你要的货，换个资源商量吧！', 'I don’t hold enough of those — try asking for something else!');
+      addFeed(ai.id, ai.name, ai.color, msg, true, t('AI 库存不足。','Insufficient stock.'));
+      area.innerHTML = `<div class="reply-card"><strong>${ai.avatar} ${ai.name}</strong><div style="margin:5px 0">“${msg}”</div><small style="color:var(--muted)">${t('💡 可调整卡片继续还价，或点「婉拒结束」','💡 Adjust cards to counter again, or tap Decline.')}</small></div>`;
+      renderAll(); return;
+    }
+    const wantedOrder = RES_LIST.filter(r => !counterWant[r] && me.res[r] > 0).sort((a,b) => (inc.aiWants[b]?10:0) - (inc.aiWants[a]?10:0) || ai.res[a] - ai.res[b]);
+    const aiAsks = {wood:0,brick:0,wool:0,grain:0,ore:0};
+    let rem = wantSum;
+    for (const r of wantedOrder) {
+      if (rem <= 0) break;
+      const tk = Math.min(rem, me.res[r]); aiAsks[r] += tk; rem -= tk;
+    }
+    if (rem > 0 && wantedOrder.length) aiAsks[wantedOrder[0]] += rem;
+    latestCounterDeal = { humanGives: aiAsks, aiGives: {...counterWant} };
+    const iCanPay = RES_LIST.every(r => me.res[r] >= aiAsks[r]);
+    const msg = t(`行！我要你的 ${fmtBundle(aiAsks)}，换我这边的 ${fmtBundle(counterWant)}，这下公道了吧？`, `Deal if you give ${fmtBundle(aiAsks)} for my ${fmtBundle(counterWant)}!`);
+    addFeed(ai.id, ai.name, ai.color, msg, true, t('回应开放式还价，报出等价方案。','Responded to open counter with fair price.'));
+    area.innerHTML = `<div class="reply-card"><strong>${ai.avatar} ${ai.name}</strong> <span style="color:var(--amber);font-weight:800;font-size:11px;float:right">${t('🔄 提出新报价','🔄 Revised Offer')}</span><div style="margin:5px 0">“${msg}”</div><div style="font-size:11.5px;font-weight:800;color:var(--oak-mid);margin-bottom:6px">${t(`你给 ${fmtBundle(aiAsks)} ⇄ 获得 ${fmtBundle(counterWant)}`, `Give ${fmtBundle(aiAsks)} ⇄ Get ${fmtBundle(counterWant)}`)}</div><button class="btn ${iCanPay?'btn-green':''}" ${iCanPay?'':'disabled'} onclick="acceptCounterDeal()">✅ ${t('接受新报价并成交','Accept Revised Deal')}</button></div>`;
+    renderAll(); return;
+  }
+
+  if (wantSum === 0 && giveSum > 0) {
+    const spares = RES_LIST.filter(r => !counterGive[r] && ai.res[r] > 0).sort((a,b) => ai.res[b] - ai.res[a]);
+    if (!spares.length) {
+      const msg = t('我这儿实在挤不出多余手牌加码了，不好意思！','No spare cards left to bid — sorry!');
+      addFeed(ai.id, ai.name, ai.color, msg, true, t('无余牌加码。','No spare cards.'));
+      area.innerHTML = `<div class="reply-card"><strong>${ai.avatar} ${ai.name}</strong><div style="margin:5px 0">“${msg}”</div></div>`;
+      renderAll(); return;
+    }
+    const aiGives = {wood:0,brick:0,wool:0,grain:0,ore:0};
+    let rem = Math.min(giveSum, totalCards(ai));
+    for (const r of spares) {
+      if (rem <= 0) break;
+      const g = Math.min(rem, ai.res[r]); aiGives[r] += g; rem -= g;
+    }
+    latestCounterDeal = { humanGives: {...counterGive}, aiGives };
+    const msg = t(`好，你出 ${fmtBundle(counterGive)}，我给你 ${fmtBundle(aiGives)} 换，成交吗？`, `For your ${fmtBundle(counterGive)}, I can offer ${fmtBundle(aiGives)} — deal?`);
+    addFeed(ai.id, ai.name, ai.color, msg, true, t('回应开放式还价，出价多余资源。','Bid surplus cards in reply to open counter.'));
+    area.innerHTML = `<div class="reply-card"><strong>${ai.avatar} ${ai.name}</strong> <span style="color:var(--amber);font-weight:800;font-size:11px;float:right">${t('🔄 提出新报价','🔄 Revised Offer')}</span><div style="margin:5px 0">“${msg}”</div><div style="font-size:11.5px;font-weight:800;color:var(--oak-mid);margin-bottom:6px">${t(`你给 ${fmtBundle(counterGive)} ⇄ 获得 ${fmtBundle(aiGives)}`, `Give ${fmtBundle(counterGive)} ⇄ Get ${fmtBundle(aiGives)}`)}</div><button class="btn btn-green" onclick="acceptCounterDeal()">✅ ${t('接受新报价并成交','Accept Revised Deal')}</button></div>`;
+    renderAll(); return;
+  }
+
+  // Case 2: Fixed Counter-Offer evaluation!
+  const aiHasRequested = RES_LIST.every(r => ai.res[r] >= counterWant[r]);
+  const includesOrigNeed = RES_LIST.some(r => (inc.aiWants[r] || 0) > 0 && (counterGive[r] || 0) > 0);
+  // AI is willing to accept 1:1 or slightly sweeten (up to +1 card if human gives its originally needed resource & isn't on match point!)
+  const fairEnough = aiHasRequested && (giveSum >= wantSum || (includesOrigNeed && wantSum <= giveSum + 1 && visibleVP(0) < G.targetVP - 2));
+
+  if (fairEnough) {
+    latestCounterDeal = { humanGives: {...counterGive}, aiGives: {...counterWant} };
+    const msg = t(
+      wantSum > giveSum ? `算你狠！看在我急需资源的份上，加码跟你成交！` : `这个还价很合理，成交！`,
+      wantSum > giveSum ? `Tough bargain — alright, since I really need that, deal!` : `Fair counter-offer — deal!`
+    );
+    addFeed(ai.id, ai.name, ai.color, msg, true, t('评估还价后仍有助于本回合发展，接受还价。','Counter-offer still advances turn goal — accepted.'));
+    area.innerHTML = `<div class="reply-card"><strong>${ai.avatar} ${ai.name}</strong> <span style="color:var(--emerald);font-weight:900;font-size:11px;float:right">${t('✅ 同意你的还价！','✅ Accepts!')}</span><div style="margin:5px 0">“${msg}”</div><button class="btn btn-green" style="width:100%;justify-content:center" onclick="acceptCounterDeal()">🎉 ${t(`确认成交：你给 ${fmtBundle(counterGive)} ⇄ 获得 ${fmtBundle(counterWant)}`, `Finalize: Give ${fmtBundle(counterGive)} ⇄ Get ${fmtBundle(counterWant)}`)}</button></div>`;
+  } else if (aiHasRequested && wantSum === giveSum + 1) {
+    // AI proposes a compromise (meet in the middle)
+    const compromisedGive = {...counterWant};
+    const trimRes = RES_LIST.find(r => compromisedGive[r] > 0);
+    if (trimRes && wantSum > 1) compromisedGive[trimRes]--;
+    const validComp = RES_LIST.some(r => compromisedGive[r] > 0);
+    if (validComp) {
+      latestCounterDeal = { humanGives: {...counterGive}, aiGives: compromisedGive };
+      const msg = t(`要价太高啦！各退一步：我出 ${fmtBundle(compromisedGive)} 换你的 ${fmtBundle(counterGive)}，行不行？`, `Too steep! Meet in the middle: my ${fmtBundle(compromisedGive)} for your ${fmtBundle(counterGive)}?`);
+      addFeed(ai.id, ai.name, ai.color, msg, true, t('对方要价偏高，提出折中方案。','Proposed middle-ground compromise.'));
+      area.innerHTML = `<div class="reply-card"><strong>${ai.avatar} ${ai.name}</strong> <span style="color:var(--amber);font-weight:800;font-size:11px;float:right">${t('🔄 折中报价','🔄 Compromise')}</span><div style="margin:5px 0">“${msg}”</div><div style="font-size:11.5px;font-weight:800;color:var(--oak-mid);margin-bottom:6px">${t(`折中方案：你给 ${fmtBundle(counterGive)} ⇄ 获得 ${fmtBundle(compromisedGive)}`, `Compromise: Give ${fmtBundle(counterGive)} ⇄ Get ${fmtBundle(compromisedGive)}`)}</div><button class="btn btn-green" onclick="acceptCounterDeal()">✅ ${t('接受折中方案成交','Accept Compromise')}</button></div>`;
+    } else {
+      const msg = t('这个条件我有点亏，再商量一下或者下次再换吧！','A bit too steep for me — try another offer or pass!');
+      addFeed(ai.id, ai.name, ai.color, msg, true, t('净收益为负，拒绝还价。','Negative trade value — declined.'));
+      area.innerHTML = `<div class="reply-card"><strong>${ai.avatar} ${ai.name}</strong> <span style="color:var(--crimson);font-weight:800;font-size:11px;float:right">${t('❌ 拒绝还价','❌ Declines')}</span><div style="margin:5px 0">“${msg}”</div><small style="color:var(--muted)">${t('💡 你可以调整卡片再还一次价，或点击右上角「婉拒结束」。','💡 Adjust cards to counter again, or click Decline.')}</small></div>`;
+    }
+  } else {
+    const msg = !aiHasRequested
+      ? t('我手里没有那么多你要的资源，换一种卡片试试？','I don’t have enough of those cards — try asking for another resource!')
+      : t('这个价太贵了，你再让一步或者我们下回合再聊吧！','Too pricey for me — soften your terms or pass!');
+    addFeed(ai.id, ai.name, ai.color, msg, true, !aiHasRequested ? t('库存不足，无法满足还价。','Insufficient stock.') : t('对方要价过高，拒绝还价。','Counter too expensive.'));
+    area.innerHTML = `<div class="reply-card"><strong>${ai.avatar} ${ai.name}</strong> <span style="color:var(--crimson);font-weight:800;font-size:11px;float:right">${t('❌ 拒绝还价','❌ Declines')}</span><div style="margin:5px 0">“${msg}”</div><small style="color:var(--muted)">${t('💡 你可以调整上方卡片继续还价，或点击右上角「婉拒结束」。','💡 Tweak cards above to counter again, or click Decline.')}</small></div>`;
+  }
+  renderAll();
+}
+
+function acceptCounterDeal() {
+  if (!G || !G.incomingAITrade || !latestCounterDeal) return;
+  const ai = G.players[G.incomingAITrade.fromId];
+  const me = G.players[0];
+  const { humanGives, aiGives } = latestCounterDeal;
+  if (!RES_LIST.every(r => me.res[r] >= (humanGives[r]||0) && ai.res[r] >= (aiGives[r]||0))) return;
+  RES_LIST.forEach(r => {
+    const w = humanGives[r]||0, g = aiGives[r]||0;
+    me.res[r] -= w; ai.res[r] += w;
+    ai.res[r] -= g; me.res[r] += g;
+  });
+  addFeed(0, me.name, me.color, t(`🤝 协商成交！与 ${ai.name} 达成还价：出 ${fmtBundle(humanGives)} ⇄ 换回 ${fmtBundle(aiGives)}！`, `🤝 Negotiated deal with ${ai.name}: gave ${fmtBundle(humanGives)} ⇄ got ${fmtBundle(aiGives)}!`), false, null);
+  G.incomingAITrade = null;
+  latestCounterDeal = null;
+  document.getElementById('counterTradeModal').classList.remove('open');
+  renderAll();
+  scheduleAI();
+}
+
 function runAIStep(p) {
+  if (G.incomingAITrade) return;
   if (G.phase === 'setupSettlement') {
     const best = legalSetupVerts().sort((a,b)=>scoreVertex(b)-scoreVertex(a))[0];
     const pips = G.board.vertices[best].hexes.reduce((s,h)=>s+(PIPS[G.board.hexes[h].num]||0),0);
@@ -1596,6 +2034,10 @@ function runAIStep(p) {
     if (canAfford(p, COSTS.dev)) {
       buyDevCard();
       if (G.phase !== 'gameOver') scheduleAI();
+      return;
+    }
+    // Proactively propose a realistic trade to the human player (who can Accept, Decline, or Negotiate/Counter!)
+    if (tryAIProposeTradeToHuman(p)) {
       return;
     }
     for (const r of RES_LIST) {
@@ -1969,10 +2411,13 @@ function renderAll() {
     document.getElementById('diceBox').style.display = 'none';
   }
 
+  // Incoming AI Trade Proposal Banner (with Decline / Counter / Accept)
+  renderIncomingTradeBanner();
+
   // Catan Universe Persistent Bottom-Right Twin-Dice Coaster (tumbles in-place; never blocks center board!)
   const inSetup = (G.phase === 'setupSettlement' || G.phase === 'setupRoad');
   const trayEl = document.getElementById('diceTrayWidget');
-  if (!inSetup) {
+  if (!inSetup && !G.incomingAITrade) {
     trayEl.style.display = 'flex';
     if (!isDiceRolling) {
       const canHumanRoll = (G.phase === 'preRoll' && !p.isAI);

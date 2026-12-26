@@ -7,6 +7,9 @@ import Foundation
 public final class AgentOrchestrator: ObservableObject {
     @Published public var isPaused: Bool = false
     @Published public var isEvaluatingTrade: Bool = false
+    @Published public var isEvaluatingCounter: Bool = false
+    @Published public var incomingCounterReply: AgentTradeReply? = nil
+    @Published public var lastSubmittedCounterOffer: TradeOffer? = nil
 
     private var loopTask: Task<Void, Never>?
     private var tradeProposalsThisTurn: Int = 0
@@ -19,6 +22,9 @@ public final class AgentOrchestrator: ObservableObject {
         loopTask?.cancel()
         loopTask = nil
         isEvaluatingTrade = false
+        isEvaluatingCounter = false
+        incomingCounterReply = nil
+        lastSubmittedCounterOffer = nil
     }
 
     public func scheduleStepIfNeeded(for engine: GameEngine) {
@@ -220,6 +226,134 @@ public final class AgentOrchestrator: ObservableObject {
             )
         }
         engine.incomingAITradeOffer = nil
+        incomingCounterReply = nil
+        lastSubmittedCounterOffer = nil
+        isEvaluatingCounter = false
+        scheduleStepIfNeeded(for: engine)
+    }
+
+    /// Human submits a counter-offer (fixed or open-ended!) in response to an incoming AI trade proposal.
+    public func submitCounterToIncomingAITrade(
+        humanGives: [ResourceType: Int],
+        humanWants: [ResourceType: Int],
+        message: String,
+        on engine: GameEngine
+    ) {
+        guard let incoming = engine.incomingAITradeOffer else { return }
+        let aiId = incoming.fromPlayerId
+        let humanId = incoming.targetPlayerId ?? engine.players.first(where: { $0.isHuman })?.id ?? 0
+
+        let counterOffer = TradeOffer(
+            fromPlayerId: humanId,
+            targetPlayerId: aiId,
+            offering: humanGives,
+            requesting: humanWants,
+            message: message
+        )
+        guard counterOffer.isValid else { return }
+
+        lastSubmittedCounterOffer = counterOffer
+        incomingCounterReply = nil
+        isEvaluatingCounter = true
+
+        let human = engine.players[humanId]
+        let ai = engine.players[aiId]
+        let pitchSuffix = message.isEmpty ? "" : " — \"\(message)\""
+        let logMsg: String
+        switch counterOffer.mode {
+        case .openRequest:
+            logMsg = engine.language.t(
+                "向 \(ai.name) 还价（开放求购）：我要 \(engine.formatResourceBundle(counterOffer.requesting))，你重新开价吧\(pitchSuffix)",
+                "Countered \(ai.name) (open request): want \(engine.formatResourceBundle(counterOffer.requesting)) — name your price\(pitchSuffix)"
+            )
+        case .openOffer:
+            logMsg = engine.language.t(
+                "向 \(ai.name) 还价（开放出售）：我出 \(engine.formatResourceBundle(counterOffer.offering))，你能给什么？\(pitchSuffix)",
+                "Countered \(ai.name) (open offer): offering \(engine.formatResourceBundle(counterOffer.offering)) — what will you give?\(pitchSuffix)"
+            )
+        case .fixed:
+            logMsg = engine.language.t(
+                "向 \(ai.name) 还价：我出 \(engine.formatResourceBundle(counterOffer.offering)) 换你的 \(engine.formatResourceBundle(counterOffer.requesting))\(pitchSuffix)",
+                "Countered \(ai.name): offering \(engine.formatResourceBundle(counterOffer.offering)) for your \(engine.formatResourceBundle(counterOffer.requesting))\(pitchSuffix)"
+            )
+        }
+        engine.appendFeed(
+            speakerId: humanId,
+            speakerName: human.name,
+            speakerColor: human.color,
+            category: .trade,
+            message: logMsg
+        )
+
+        Task { [weak self, weak engine] in
+            guard let self, let engine else { return }
+            let reply: AgentTradeReply
+            if ai.controller == .llmAgent {
+                do {
+                    reply = try await LLMAgentClient.evaluateTradeOffer(
+                        engine: engine,
+                        responderId: aiId,
+                        offer: counterOffer
+                    )
+                } catch {
+                    let local = LocalStrategyAgent.evaluateTradeOffer(
+                        engine: engine,
+                        responderId: aiId,
+                        offer: counterOffer
+                    )
+                    reply = AgentTradeReply(
+                        responderId: local.responderId,
+                        decision: local.decision,
+                        dialogue: local.dialogue,
+                        reasoning: "\(local.reasoning) (Local Fallback)",
+                        usedLLM: false
+                    )
+                }
+            } else {
+                try? await Task.sleep(nanoseconds: 280_000_000)
+                reply = LocalStrategyAgent.evaluateTradeOffer(
+                    engine: engine,
+                    responderId: aiId,
+                    offer: counterOffer
+                )
+            }
+
+            guard engine.incomingAITradeOffer != nil else {
+                self.isEvaluatingCounter = false
+                return
+            }
+
+            engine.appendAgentDialogue(
+                playerId: aiId,
+                dialogue: reply.dialogue,
+                thoughtProcess: reply.reasoning,
+                usedLLM: reply.usedLLM
+            )
+            self.incomingCounterReply = reply
+            self.isEvaluatingCounter = false
+        }
+    }
+
+    /// Finalizes a negotiated deal resulting from countering an incoming AI trade proposal.
+    public func acceptNegotiatedIncomingDeal(
+        humanGives: [ResourceType: Int],
+        aiGives: [ResourceType: Int],
+        on engine: GameEngine
+    ) {
+        guard let incoming = engine.incomingAITradeOffer else { return }
+        let aiId = incoming.fromPlayerId
+        let humanId = incoming.targetPlayerId ?? engine.players.first(where: { $0.isHuman })?.id ?? 0
+
+        _ = engine.executePlayerTrade(
+            from: aiId,
+            to: humanId,
+            offering: aiGives,
+            requesting: humanGives
+        )
+        engine.incomingAITradeOffer = nil
+        incomingCounterReply = nil
+        lastSubmittedCounterOffer = nil
+        isEvaluatingCounter = false
         scheduleStepIfNeeded(for: engine)
     }
 

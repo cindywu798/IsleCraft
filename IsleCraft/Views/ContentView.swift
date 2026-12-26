@@ -8,6 +8,7 @@ public struct ContentView: View {
     @State private var isInMatch: Bool = false
     @State private var showRulesSheet: Bool = false
     @State private var showTradeSheet: Bool = false
+    @State private var showCounterSheet: Bool = false
     @State private var showDevCardsSheet: Bool = false
     @State private var compactTab: Int = 0 // 0=Hand, 1=Scores, 2=Feed
     @State private var hoveredTooltip: HoverTooltipInfo? = nil
@@ -37,6 +38,11 @@ public struct ContentView: View {
         }
         .sheet(isPresented: $showTradeSheet) {
             TradeDiplomacySheet(engine: engine, orchestrator: orchestrator)
+        }
+        .sheet(isPresented: $showCounterSheet) {
+            if let incoming = engine.incomingAITradeOffer {
+                IncomingTradeCounterSheet(engine: engine, orchestrator: orchestrator, offer: incoming)
+            }
         }
         .sheet(isPresented: $showDevCardsSheet) {
             ProgressCardsSheet(engine: engine)
@@ -168,9 +174,16 @@ public struct ContentView: View {
                     if let incomingOffer = engine.incomingAITradeOffer {
                         VStack {
                             Spacer()
-                            IncomingAITradeBanner(engine: engine, offer: incomingOffer) { accepted in
-                                orchestrator.respondToIncomingAITrade(accept: accepted, on: engine)
-                            }
+                            IncomingAITradeBanner(
+                                engine: engine,
+                                offer: incomingOffer,
+                                onRespond: { accepted in
+                                    orchestrator.respondToIncomingAITrade(accept: accepted, on: engine)
+                                },
+                                onNegotiate: {
+                                    showCounterSheet = true
+                                }
+                            )
                             .padding(.horizontal, 16)
                             .padding(.bottom, 12)
                         }
@@ -252,9 +265,16 @@ public struct ContentView: View {
             .frame(maxHeight: .infinity)
 
             if let incomingOffer = engine.incomingAITradeOffer {
-                IncomingAITradeBanner(engine: engine, offer: incomingOffer) { accepted in
-                    orchestrator.respondToIncomingAITrade(accept: accepted, on: engine)
-                }
+                IncomingAITradeBanner(
+                    engine: engine,
+                    offer: incomingOffer,
+                    onRespond: { accepted in
+                        orchestrator.respondToIncomingAITrade(accept: accepted, on: engine)
+                    },
+                    onNegotiate: {
+                        showCounterSheet = true
+                    }
+                )
             }
 
             Picker("", selection: $compactTab) {

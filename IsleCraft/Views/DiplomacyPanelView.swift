@@ -117,12 +117,13 @@ public struct DiplomacyFeedView: View {
     }
 }
 
-// MARK: - Incoming AI Trade Proposal Banner
+// MARK: - Incoming AI Trade Proposal Banner (with Direct Counter-Offer / Negotiation!)
 
 public struct IncomingAITradeBanner: View {
     @ObservedObject public var engine: GameEngine
     public let offer: TradeOffer
     public var onRespond: (Bool) -> Void
+    public var onNegotiate: () -> Void
 
     public var body: some View {
         let sender = engine.players[offer.fromPlayerId]
@@ -135,9 +136,17 @@ public struct IncomingAITradeBanner: View {
                 Text(sender.persona.avatar)
                     .font(.title2)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(lang.t("\(sender.name) 向你发起交易！", "\(sender.name) offers you a trade!"))
-                        .font(.system(.subheadline, design: .serif).weight(.bold))
-                        .foregroundColor(IsleTheme.inkDark)
+                    HStack(spacing: 6) {
+                        Text(lang.t("\(sender.name) 向你发起交易！", "\(sender.name) offers you a trade!"))
+                            .font(.system(.subheadline, design: .serif).weight(.heavy))
+                            .foregroundColor(IsleTheme.inkDark)
+                        Text("🃏\(sender.totalResourceCount)")
+                            .font(.caption2.weight(.bold))
+                            .foregroundColor(IsleTheme.inkMuted)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1.5)
+                            .background(Capsule().fill(IsleTheme.parchmentWarm))
+                    }
                     if !offer.message.isEmpty {
                         Text("“\(offer.message)”")
                             .font(.caption)
@@ -147,24 +156,36 @@ public struct IncomingAITradeBanner: View {
                 Spacer()
             }
 
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(lang.t("对方给出", "They Give"))
-                        .font(.caption2.weight(.semibold))
+                    Text(lang.t("对方给你", "They Give"))
+                        .font(.caption2.weight(.bold))
                         .foregroundColor(IsleTheme.emeraldAccent)
                     Text(engine.formatResourceBundle(offer.offering))
-                        .font(.subheadline.weight(.bold))
+                        .font(.subheadline.weight(.black))
+                        .foregroundColor(IsleTheme.inkDark)
                 }
-                Image(systemName: "arrow.left.arrow.right")
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 9).fill(IsleTheme.parchmentWarm.opacity(0.75)))
+
+                Text("⇄")
+                    .font(.headline.weight(.black))
                     .foregroundColor(IsleTheme.oakMid)
+
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(lang.t("对方想要", "They Want"))
-                        .font(.caption2.weight(.semibold))
+                    Text(lang.t("你给出", "You Give"))
+                        .font(.caption2.weight(.bold))
                         .foregroundColor(IsleTheme.crimsonAccent)
                     Text(engine.formatResourceBundle(offer.requesting))
-                        .font(.subheadline.weight(.bold))
+                        .font(.subheadline.weight(.black))
+                        .foregroundColor(canAccept ? IsleTheme.inkDark : IsleTheme.crimsonAccent)
                 }
-                Spacer()
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 9).fill(IsleTheme.parchmentWarm.opacity(0.75)))
+
+                Spacer(minLength: 4)
 
                 Button {
                     onRespond(false)
@@ -172,6 +193,13 @@ public struct IncomingAITradeBanner: View {
                     Text(lang.t("婉拒", "Decline"))
                 }
                 .buttonStyle(OakButtonStyle(tint: IsleTheme.oakMid))
+
+                Button {
+                    onNegotiate()
+                } label: {
+                    Text(lang.t("🤝 还价", "🤝 Counter"))
+                }
+                .buttonStyle(OakButtonStyle(tint: IsleTheme.goldAccent, textColor: IsleTheme.inkDark))
 
                 Button {
                     onRespond(true)
@@ -186,8 +214,469 @@ public struct IncomingAITradeBanner: View {
         .parchmentPanel(cornerRadius: 16)
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(sender.color.color, lineWidth: 2)
+                .strokeBorder(sender.color.color, lineWidth: 2.2)
         )
+        .shadow(color: .black.opacity(0.32), radius: 10, y: 4)
+    }
+}
+
+// MARK: - Catan Universe Style Counter-Offer Negotiation Sheet (Responding to AI Proposals)
+
+public struct IncomingTradeCounterSheet: View {
+    @ObservedObject public var engine: GameEngine
+    @ObservedObject public var orchestrator: AgentOrchestrator
+    public let offer: TradeOffer
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var humanGives: [ResourceType: Int] = [:]
+    @State private var humanWants: [ResourceType: Int] = [:]
+    @State private var pitch: String = ""
+    @State private var didInit: Bool = false
+
+    private var aiPlayer: PlayerState { engine.players[offer.fromPlayerId] }
+    private var humanId: Int { offer.targetPlayerId ?? engine.players.first(where: { $0.isHuman })?.id ?? 0 }
+    private var humanPlayer: PlayerState { engine.players[humanId] }
+    private var lang: AppLanguage { engine.language }
+
+    public var body: some View {
+        let cleanGive = humanGives.filter { $0.value > 0 }
+        let cleanWant = humanWants.filter { $0.value > 0 }
+        let hasGive = !cleanGive.isEmpty
+        let hasWant = !cleanWant.isEmpty
+        let canSend = hasGive || hasWant
+
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    // Opponent's Original Proposal Summary
+                    HStack(spacing: 10) {
+                        Text(aiPlayer.persona.avatar)
+                            .font(.title2)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Text(lang.t("与 \(aiPlayer.name) 讨价还价", "Negotiating with \(aiPlayer.name)"))
+                                    .font(.subheadline.weight(.heavy))
+                                    .foregroundColor(IsleTheme.inkDark)
+                                Text("🃏\(aiPlayer.totalResourceCount)")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundColor(IsleTheme.inkMuted)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 1)
+                                    .background(Capsule().fill(IsleTheme.parchmentWarm))
+                            }
+                            Text(lang.t(
+                                "原提议：对方出 \(engine.formatResourceBundle(offer.offering)) ⇄ 换你的 \(engine.formatResourceBundle(offer.requesting))",
+                                "Original: They give \(engine.formatResourceBundle(offer.offering)) ⇄ for your \(engine.formatResourceBundle(offer.requesting))"
+                            ))
+                            .font(.caption.weight(.semibold))
+                            .foregroundColor(IsleTheme.inkMuted)
+                        }
+                        Spacer()
+                    }
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(IsleTheme.parchment))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(aiPlayer.color.color.opacity(0.65), lineWidth: 1.5))
+
+                    // Visual Dual-Tray Counter Table (Tap tray chips to remove -1!)
+                    HStack(spacing: 10) {
+                        counterTrayBox(
+                            title: lang.t("📤 你愿意给出（点撤回）", "📤 YOU GIVE (tap undo)"),
+                            emptyHint: lang.t("？留空 = 让对方\n重新开价", "? Leave empty\nfor AI price"),
+                            bundle: cleanGive,
+                            accent: IsleTheme.crimsonAccent,
+                            onRemoveOne: { res in
+                                let cur = humanGives[res] ?? 0
+                                humanGives[res] = cur > 1 ? cur - 1 : nil
+                            },
+                            onClear: { humanGives = [:] }
+                        )
+
+                        ZStack {
+                            Circle()
+                                .fill(IsleTheme.oakDark)
+                                .frame(width: 34, height: 34)
+                                .overlay(Circle().strokeBorder(IsleTheme.goldAccent, lineWidth: 1.5))
+                            Text("⇄")
+                                .font(.system(size: 16, weight: .black))
+                                .foregroundColor(IsleTheme.goldAccent)
+                        }
+
+                        counterTrayBox(
+                            title: lang.t("📥 要求对方给（点撤回）", "📥 YOU WANT (tap undo)"),
+                            emptyHint: lang.t("？留空 = 让对方\n加码出价", "? Leave empty\nfor AI bid"),
+                            bundle: cleanWant,
+                            accent: IsleTheme.emeraldAccent,
+                            onRemoveOne: { res in
+                                let cur = humanWants[res] ?? 0
+                                humanWants[res] = cur > 1 ? cur - 1 : nil
+                            },
+                            onClear: { humanWants = [:] }
+                        )
+                    }
+
+                    // Direct-Tap Strip 1: Your Hand (Give +1)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(lang.t("👇 直接点击你的资源卡调整「你给出」", "👇 Tap Your Cards to Adjust 'YOU GIVE'"))
+                                .font(.caption.weight(.heavy))
+                                .foregroundColor(IsleTheme.inkDark)
+                            Spacer()
+                            Text("🃏\(humanPlayer.totalResourceCount)")
+                                .font(.caption2.weight(.bold))
+                                .foregroundColor(IsleTheme.inkMuted)
+                        }
+                        HStack(spacing: 8) {
+                            ForEach(ResourceType.allCases) { res in
+                                let owned = humanPlayer.count(of: res)
+                                let chosen = humanGives[res] ?? 0
+                                let rem = max(0, owned - chosen)
+                                counterTapCard(
+                                    resource: res,
+                                    bottomLabel: lang.t("余 \(rem)", "Left \(rem)"),
+                                    badgeCount: chosen,
+                                    isEnabled: rem > 0
+                                ) {
+                                    if rem > 0 { humanGives[res] = chosen + 1 }
+                                }
+                            }
+                        }
+                    }
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(IsleTheme.parchmentWarm.opacity(0.55)))
+
+                    // Direct-Tap Strip 2: Desired Resources from AI (Want +1)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(lang.t("👇 直接点击向 \(aiPlayer.name) 索要的资源卡", "👇 Tap Resources to Ask from \(aiPlayer.name)"))
+                                .font(.caption.weight(.heavy))
+                                .foregroundColor(IsleTheme.inkDark)
+                            Spacer()
+                            Text(lang.t("点一下 +1", "Tap +1"))
+                                .font(.caption2.weight(.bold))
+                                .foregroundColor(IsleTheme.emeraldAccent)
+                        }
+                        HStack(spacing: 8) {
+                            ForEach(ResourceType.allCases) { res in
+                                let chosen = humanWants[res] ?? 0
+                                counterTapCard(
+                                    resource: res,
+                                    bottomLabel: chosen > 0 ? lang.t("索要 ×\(chosen)", "Want ×\(chosen)") : lang.t("点 +1", "Tap +1"),
+                                    badgeCount: chosen,
+                                    isEnabled: chosen < 4
+                                ) {
+                                    if chosen < 4 { humanWants[res] = chosen + 1 }
+                                }
+                            }
+                        }
+                    }
+                    .padding(10)
+                    .background(RoundedRectangle(cornerRadius: 14).fill(IsleTheme.parchmentWarm.opacity(0.55)))
+
+                    // Optional Diplomacy Pitch
+                    HStack(spacing: 8) {
+                        Text("💬")
+                        TextField(
+                            lang.t("砍价话术（可选）：加一块砖我就成交！", "Negotiation pitch (optional): Add 1 Brick and deal!"),
+                            text: $pitch
+                        )
+                        .textFieldStyle(.roundedBorder)
+                    }
+
+                    // Send Counter-Offer Button
+                    Button {
+                        orchestrator.submitCounterToIncomingAITrade(
+                            humanGives: cleanGive,
+                            humanWants: cleanWant,
+                            message: pitch,
+                            on: engine
+                        )
+                    } label: {
+                        HStack {
+                            if orchestrator.isEvaluatingCounter {
+                                ProgressView().tint(.white)
+                            } else {
+                                Image(systemName: "arrow.triangle.2.circlepath")
+                            }
+                            Text(orchestrator.isEvaluatingCounter
+                                 ? lang.t("等待 \(aiPlayer.name) 考虑你的还价...", "Waiting for \(aiPlayer.name)...")
+                                 : lang.t("📨 发送还价给 \(aiPlayer.name)", "📨 Send Counter-Offer to \(aiPlayer.name)"))
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(OakButtonStyle(
+                        tint: IsleTheme.oakMid,
+                        isDisabled: !canSend || orchestrator.isEvaluatingCounter
+                    ))
+                    .disabled(!canSend || orchestrator.isEvaluatingCounter)
+
+                    // Live AI Reply to Human's Counter-Offer!
+                    if let reply = orchestrator.incomingCounterReply {
+                        counterReplyBox(reply)
+                    }
+                }
+                .padding()
+            }
+            .navigationTitle(lang.t("🤝 交易协商 / 还价", "🤝 Trade Negotiation"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(lang.t("返回", "Back")) { dismiss() }
+                }
+                ToolbarItem(placement: .destructiveAction) {
+                    Button(lang.t("婉拒结束", "Decline")) {
+                        orchestrator.respondToIncomingAITrade(accept: false, on: engine)
+                        dismiss()
+                    }
+                    .foregroundColor(IsleTheme.crimsonAccent)
+                }
+            }
+            .onAppear {
+                if !didInit {
+                    didInit = true
+                    orchestrator.incomingCounterReply = nil
+                    // Pre-load AI's original proposal (clamped to human's stock) for instant 1-tap tweaking!
+                    var initGive: [ResourceType: Int] = [:]
+                    for (r, amt) in offer.requesting {
+                        let clamped = min(amt, humanPlayer.count(of: r))
+                        if clamped > 0 { initGive[r] = clamped }
+                    }
+                    humanGives = initGive
+                    humanWants = offer.offering.filter { $0.value > 0 }
+                }
+            }
+        }
+    }
+
+    private func counterReplyBox(_ reply: AgentTradeReply) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("\(aiPlayer.persona.avatar) \(aiPlayer.name)")
+                    .font(.subheadline.weight(.heavy))
+                if reply.usedLLM {
+                    Text("LLM")
+                        .font(.caption2.weight(.bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1.5)
+                        .background(Capsule().fill(IsleTheme.llmViolet))
+                }
+                Spacer()
+                switch reply.decision {
+                case .accept:
+                    Text(lang.t("✅ 同意你的还价！", "✅ Accepts Counter!"))
+                        .font(.caption.weight(.black))
+                        .foregroundColor(IsleTheme.emeraldAccent)
+                case .counter:
+                    Text(lang.t("🔄 提出新报价", "🔄 Revised Offer"))
+                        .font(.caption.weight(.black))
+                        .foregroundColor(IsleTheme.goldAccent)
+                case .decline:
+                    Text(lang.t("❌ 拒绝此还价", "❌ Declines"))
+                        .font(.caption.weight(.bold))
+                        .foregroundColor(IsleTheme.crimsonAccent)
+                }
+            }
+
+            if !reply.dialogue.isEmpty {
+                Text("“\(reply.dialogue)”")
+                    .font(.subheadline)
+                    .foregroundColor(IsleTheme.inkDark)
+            }
+            if !reply.reasoning.isEmpty {
+                Text(reply.reasoning)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+            }
+
+            switch reply.decision {
+            case .accept:
+                if let submitted = orchestrator.lastSubmittedCounterOffer {
+                    Button {
+                        orchestrator.acceptNegotiatedIncomingDeal(
+                            humanGives: submitted.offering,
+                            aiGives: submitted.requesting,
+                            on: engine
+                        )
+                        dismiss()
+                    } label: {
+                        Text(lang.t(
+                            "🎉 确认成交：你给 \(engine.formatResourceBundle(submitted.offering)) ⇄ 获得 \(engine.formatResourceBundle(submitted.requesting))",
+                            "🎉 Finalize: Give \(engine.formatResourceBundle(submitted.offering)) ⇄ Get \(engine.formatResourceBundle(submitted.requesting))"
+                        ))
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(OakButtonStyle(tint: IsleTheme.emeraldAccent))
+                }
+
+            case .counter(let agentGives, let agentWants):
+                let canPay = humanPlayer.canAfford(agentWants) && aiPlayer.canAfford(agentGives)
+                Text(lang.t(
+                    "\(aiPlayer.name) 改口报价：你给 \(engine.formatResourceBundle(agentWants)) ⇄ 获得 \(engine.formatResourceBundle(agentGives))",
+                    "\(aiPlayer.name) proposes: You give \(engine.formatResourceBundle(agentWants)) ⇄ Get \(engine.formatResourceBundle(agentGives))"
+                ))
+                .font(.caption.weight(.bold))
+                .foregroundColor(IsleTheme.oakMid)
+
+                Button {
+                    orchestrator.acceptNegotiatedIncomingDeal(
+                        humanGives: agentWants,
+                        aiGives: agentGives,
+                        on: engine
+                    )
+                    dismiss()
+                } label: {
+                    Text(canPay
+                         ? lang.t("✅ 接受新报价并成交", "✅ Accept Revised Deal")
+                         : lang.t("你的手牌不足（需要 \(engine.formatResourceBundle(agentWants))）", "Need \(engine.formatResourceBundle(agentWants))"))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(OakButtonStyle(tint: canPay ? IsleTheme.emeraldAccent : IsleTheme.oakMid, isDisabled: !canPay))
+                .disabled(!canPay)
+
+            case .decline:
+                Text(lang.t("💡 你可以调整上方卡片继续还价，或点击右上角「婉拒结束」。", "💡 Adjust the cards above to counter again, or tap Decline to pass."))
+                    .font(.caption2)
+                    .foregroundColor(IsleTheme.inkMuted)
+            }
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(IsleTheme.parchment))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(aiPlayer.color.color.opacity(0.65), lineWidth: 1.5))
+    }
+
+    private func counterTrayBox(
+        title: String,
+        emptyHint: String,
+        bundle: [ResourceType: Int],
+        accent: Color,
+        onRemoveOne: @escaping (ResourceType) -> Void,
+        onClear: @escaping () -> Void
+    ) -> some View {
+        let items = ResourceType.allCases.compactMap { res -> (ResourceType, Int)? in
+            guard let c = bundle[res], c > 0 else { return nil }
+            return (res, c)
+        }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 11, weight: .heavy))
+                    .foregroundColor(IsleTheme.inkDark)
+                    .lineLimit(1)
+                Spacer()
+                if !items.isEmpty {
+                    Button(lang.t("清空", "Clear"), action: onClear)
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundColor(IsleTheme.crimsonAccent)
+                }
+            }
+            if items.isEmpty {
+                Text(emptyHint)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(IsleTheme.inkMuted)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(IsleTheme.goldAccent.opacity(0.8), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    )
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(items, id: \.0) { res, count in
+                            Button { onRemoveOne(res) } label: {
+                                VStack(spacing: 1) {
+                                    Text(res.emoji).font(.system(size: 18))
+                                    Text("×\(count)")
+                                        .font(.system(size: 12, weight: .black, design: .rounded))
+                                        .foregroundColor(.white)
+                                }
+                                .frame(width: 44, height: 50)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .fill(LinearGradient(colors: [res.cardGradientTop, res.cardGradientBottom], startPoint: .top, endPoint: .bottom))
+                                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.white.opacity(0.7), lineWidth: 1.4))
+                                )
+                                .overlay(alignment: .topTrailing) {
+                                    Text("−")
+                                        .font(.system(size: 10, weight: .black))
+                                        .foregroundColor(.white)
+                                        .frame(width: 15, height: 15)
+                                        .background(Circle().fill(IsleTheme.crimsonAccent))
+                                        .offset(x: 4, y: -4)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.top, 4)
+                    .padding(.trailing, 4)
+                }
+                .frame(minHeight: 54)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(IsleTheme.parchment)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(items.isEmpty ? IsleTheme.parchmentEdge : accent.opacity(0.65), lineWidth: 1.6)
+                )
+        )
+    }
+
+    private func counterTapCard(
+        resource: ResourceType,
+        bottomLabel: String,
+        badgeCount: Int,
+        isEnabled: Bool,
+        onTap: @escaping () -> Void
+    ) -> some View {
+        Button(action: onTap) {
+            ZStack(alignment: .topTrailing) {
+                VStack(spacing: 3) {
+                    Text(resource.emoji).font(.system(size: 24))
+                    Text(resource.name(lang))
+                        .font(.system(size: 11, weight: .heavy, design: .serif))
+                        .foregroundColor(isEnabled ? .white : IsleTheme.inkMuted)
+                        .lineLimit(1)
+                    Text(bottomLabel)
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(isEnabled ? Color.white.opacity(0.92) : IsleTheme.inkMuted.opacity(0.75))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Color.black.opacity(isEnabled ? 0.24 : 0.08)))
+                }
+                .frame(maxWidth: .infinity, minHeight: 74)
+                .padding(.vertical, 6)
+                .padding(.horizontal, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(
+                            isEnabled
+                                ? LinearGradient(colors: [resource.cardGradientTop, resource.cardGradientBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                : LinearGradient(colors: [resource.cardGradientTop.opacity(0.20), resource.cardGradientBottom.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(badgeCount > 0 ? IsleTheme.goldAccent : (isEnabled ? Color.white.opacity(0.65) : resource.cardColor.opacity(0.35)), lineWidth: badgeCount > 0 ? 2.6 : 1.4)
+                        )
+                )
+                if badgeCount > 0 {
+                    Text("×\(badgeCount)")
+                        .font(.system(size: 11, weight: .black, design: .rounded))
+                        .foregroundColor(IsleTheme.inkDark)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(IsleTheme.goldAccent).overlay(Capsule().strokeBorder(Color.white, lineWidth: 1)))
+                        .offset(x: 4, y: -6)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
     }
 }
 
