@@ -177,9 +177,24 @@ public struct TopOakStatusBar: View {
             return lang.t("\(p.name)：拓路令生效，点击棋盘修免费道路（余 \(rem) 条）", "\(p.name): Road Charter — place \(rem) free road(s)")
         case .mainActions:
             if p.isHuman {
-                return engine.buildToolMode == .none
-                    ? lang.t("第 \(engine.turnNumber) 回合 · \(p.name)：直接点棋盘发光处修路/建据点/升城堡", "Turn \(engine.turnNumber) · \(p.name): Tap glowing board spots directly to build")
-                    : lang.t("第 \(engine.turnNumber) 回合 · \(p.name)：点击棋盘完成建造，或切换操作", "Turn \(engine.turnNumber) · \(p.name): Tap glowing board spot to build")
+                if engine.buildToolMode == .none {
+                    var ready: [String] = []
+                    if p.canAfford(BuildCost.road) && !engine.legalRoadEdges(for: p.id).isEmpty {
+                        ready.append(lang.t("🛤️修路", "🛤️Road"))
+                    }
+                    if p.canAfford(BuildCost.settlement) && !engine.legalSettlementVertices(for: p.id).isEmpty {
+                        ready.append(lang.t("🏠建据点", "🏠Outpost"))
+                    }
+                    if p.canAfford(BuildCost.city) && !engine.legalCityVertices(for: p.id).isEmpty {
+                        ready.append(lang.t("🏰升城堡", "🏰Citadel"))
+                    }
+                    if !ready.isEmpty {
+                        let list = ready.joined(separator: " / ")
+                        return lang.t("第 \(engine.turnNumber) 回合 · \(p.name)：直接点棋盘发光处【\(list)】", "Turn \(engine.turnNumber) · \(p.name): Tap glowing spots [\(list)]")
+                    }
+                    return lang.t("第 \(engine.turnNumber) 回合 · \(p.name)：材料暂不足建造，可交易或结束回合", "Turn \(engine.turnNumber) · \(p.name): Need resources to build — Trade or End Turn")
+                }
+                return lang.t("第 \(engine.turnNumber) 回合 · \(p.name)：点击棋盘完成建造，或切换操作", "Turn \(engine.turnNumber) · \(p.name): Tap glowing board spot to build")
             }
             return lang.t("第 \(engine.turnNumber) 回合 · \(p.name) 行动中", "Turn \(engine.turnNumber) · \(p.name)'s Turn")
         case .gameOver(let winnerId):

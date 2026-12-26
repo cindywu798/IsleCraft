@@ -114,7 +114,7 @@ public struct HexBoardView: View {
                         }
                     }
 
-                    // Layer 4: Pulsing Legal Edge Targets (Direct 1-Tap Build Road / Setup Road / Road Charter)
+                    // Layer 4: High-Contrast Pulsing Legal Edge Targets (Direct 1-Tap Build Road / Setup Road / Road Charter)
                     ForEach(Array(highlightedEdges), id: \.self) { edgeId in
                         let edge = engine.board.edges[edgeId]
                         let p1 = screenPoint(engine.board.vertices[edge.v1].positionNormalized, origin: origin, scale: unitRadius)
@@ -122,26 +122,41 @@ public struct HexBoardView: View {
                         let mid = CGPoint(x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5)
                         let angle = atan2(p2.y - p1.y, p2.x - p1.x)
                         let length = hypot(p2.x - p1.x, p2.y - p1.y)
-                        let isSubtleDirectMode = (engine.phase == .mainActions && engine.buildToolMode == .none)
+                        let slotW = max(24, length * 0.64)
+                        let slotH = max(11, unitRadius * 0.22)
+                        let pipSize = max(15, unitRadius * 0.30)
 
                         Button {
                             onEdgeTap(edgeId)
                         } label: {
                             ZStack {
+                                // Deep espresso halo separates slot cleanly from golden Wheat & rolled hex edges
                                 Capsule()
-                                    .fill(IsleTheme.goldAccent.opacity(
-                                        isSubtleDirectMode
-                                            ? (pulseActive ? 0.68 : 0.36)
-                                            : (pulseActive ? 0.92 : 0.60)
-                                    ))
-                                    .frame(width: max(22, length * 0.68), height: max(8, unitRadius * (isSubtleDirectMode ? 0.16 : 0.19)))
+                                    .fill(Color.black.opacity(0.86))
+                                    .frame(width: slotW + 5, height: slotH + 5)
+                                // Glowing white-rimmed electric-gold road slot
+                                Capsule()
+                                    .fill(Color(red: 1.0, green: 0.90, blue: 0.32).opacity(pulseActive ? 1.0 : 0.84))
+                                    .frame(width: slotW, height: slotH)
                                     .overlay(
                                         Capsule()
-                                            .strokeBorder(Color.white.opacity(isSubtleDirectMode ? 0.78 : 0.95), lineWidth: 1.4)
+                                            .strokeBorder(Color.white, lineWidth: 2.0)
                                     )
-                                    .shadow(color: IsleTheme.goldAccent.opacity(isSubtleDirectMode ? 0.45 : 0.8), radius: 5)
+                                    .shadow(color: Color(red: 1.0, green: 0.91, blue: 0.40).opacity(pulseActive ? 0.95 : 0.55), radius: pulseActive ? 8 : 4)
+                                // Upright '+' interactive medallion right at edge center
+                                ZStack {
+                                    Circle()
+                                        .fill(IsleTheme.oakDark)
+                                        .frame(width: pipSize, height: pipSize)
+                                        .overlay(Circle().strokeBorder(Color(red: 1.0, green: 0.91, blue: 0.40), lineWidth: 1.8))
+                                    Image(systemName: "plus")
+                                        .font(.system(size: max(9, pipSize * 0.54), weight: .black))
+                                        .foregroundColor(Color(red: 1.0, green: 0.91, blue: 0.40))
+                                }
+                                .rotationEffect(.radians(-Double(angle)))
+                                .scaleEffect(pulseActive ? 1.08 : 0.96)
                             }
-                            .frame(width: max(36, length * 0.85), height: 34)
+                            .frame(width: max(38, length * 0.86), height: 36)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -164,9 +179,12 @@ public struct HexBoardView: View {
                                 ZStack {
                                     if isUpgradeableCityTarget {
                                         Circle()
-                                            .stroke(IsleTheme.goldAccent, lineWidth: 3)
+                                            .fill(Color(red: 1.0, green: 0.91, blue: 0.40).opacity(pulseActive ? 0.48 : 0.22))
+                                            .frame(width: unitRadius * 0.78, height: unitRadius * 0.78)
+                                        Circle()
+                                            .stroke(Color.white, lineWidth: 2.8)
                                             .frame(width: unitRadius * 0.68, height: unitRadius * 0.68)
-                                            .scaleEffect(pulseActive ? 1.15 : 0.95)
+                                            .scaleEffect(pulseActive ? 1.14 : 0.96)
                                     }
                                     BuildingPieceView(
                                         kind: building.kind,
@@ -175,14 +193,19 @@ public struct HexBoardView: View {
                                     )
                                     if isUpgradeableCityTarget {
                                         Text("⬆️🏰")
-                                            .font(.system(size: max(9, unitRadius * 0.18), weight: .black))
-                                            .padding(.horizontal, 4)
-                                            .padding(.vertical, 1)
-                                            .background(Capsule().fill(IsleTheme.oakDark).overlay(Capsule().strokeBorder(IsleTheme.goldAccent, lineWidth: 1)))
-                                            .offset(y: -unitRadius * 0.36)
+                                            .font(.system(size: max(10, unitRadius * 0.20), weight: .black))
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 1.5)
+                                            .background(
+                                                Capsule()
+                                                    .fill(Color(red: 1.0, green: 0.91, blue: 0.40))
+                                                    .overlay(Capsule().strokeBorder(IsleTheme.oakDark, lineWidth: 1.6))
+                                            )
+                                            .shadow(color: .black.opacity(0.45), radius: 3)
+                                            .offset(y: -unitRadius * 0.38)
                                     }
                                 }
-                                .frame(width: max(40, unitRadius * 0.72), height: max(40, unitRadius * 0.72))
+                                .frame(width: max(42, unitRadius * 0.76), height: max(42, unitRadius * 0.76))
                                 .contentShape(Circle())
                             }
                             .buttonStyle(.plain)
@@ -194,29 +217,33 @@ public struct HexBoardView: View {
                         }
                     }
 
-                    // Layer 6: Pulsing Legal Empty Vertex Targets (Direct 1-Tap Build Outpost / Setup Settlement)
+                    // Layer 6: High-Contrast Pulsing Legal Empty Vertex Targets (Direct 1-Tap Build Outpost / Setup Settlement)
                     ForEach(Array(highlightedVertices), id: \.self) { vid in
                         if engine.buildings[vid] == nil {
                             let pt = screenPoint(engine.board.vertices[vid].positionNormalized, origin: origin, scale: unitRadius)
                             let showHouseIcon = (engine.phase == .mainActions)
+                            let coreSize = max(18, unitRadius * (showHouseIcon ? 0.38 : 0.30))
                             Button {
                                 onVertexTap(vid)
                             } label: {
                                 ZStack {
                                     Circle()
-                                        .fill(IsleTheme.goldAccent.opacity(pulseActive ? 0.36 : 0.16))
-                                        .frame(width: max(32, unitRadius * 0.56), height: max(32, unitRadius * 0.56))
+                                        .fill(Color(red: 1.0, green: 0.91, blue: 0.40).opacity(pulseActive ? 0.50 : 0.22))
+                                        .frame(width: max(34, unitRadius * 0.62), height: max(34, unitRadius * 0.62))
                                     Circle()
-                                        .fill(IsleTheme.goldAccent)
-                                        .frame(width: max(16, unitRadius * (showHouseIcon ? 0.34 : 0.27)), height: max(16, unitRadius * (showHouseIcon ? 0.34 : 0.27)))
-                                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 2))
-                                        .shadow(color: .black.opacity(0.4), radius: 3)
+                                        .fill(Color.black.opacity(0.88))
+                                        .frame(width: coreSize + 4, height: coreSize + 4)
+                                    Circle()
+                                        .fill(Color(red: 1.0, green: 0.91, blue: 0.40))
+                                        .frame(width: coreSize, height: coreSize)
+                                        .overlay(Circle().strokeBorder(Color.white, lineWidth: 2.2))
+                                        .shadow(color: Color(red: 1.0, green: 0.91, blue: 0.40).opacity(0.75), radius: 5)
                                     if showHouseIcon {
                                         Text("🏠")
-                                            .font(.system(size: max(9, unitRadius * 0.19)))
+                                            .font(.system(size: max(10, unitRadius * 0.21)))
                                     }
                                 }
-                                .frame(width: 40, height: 40)
+                                .frame(width: 42, height: 42)
                                 .contentShape(Circle())
                             }
                             .buttonStyle(.plain)
