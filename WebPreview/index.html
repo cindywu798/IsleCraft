@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IsleCraft — Handcrafted Hex-Island Tabletop & AI Agents</title>
+<style>
+  :root {
+    --ocean-deep: #10324a;
+    --ocean-mid: #1a4e6e;
+    --oak-dark: #472b16;
+    --oak-mid: #734a26;
+    --oak-gold: #cc9b5c;
+    --parchment: #f6efe0;
+    --parchment-warm: #ebe0c8;
+    --parchment-edge: #c7b28c;
+    --ink: #2a1d12;
+    --muted: #66513c;
+    --crimson: #c73f35;
+    --cobalt: #296bb8;
+    --emerald: #298f5c;
+    --amber: #d6941f;
+    --violet: #7045ab;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Georgia", "PingFang SC", serif;
+    background: var(--ocean-deep);
+    color: var(--ink);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar {
+    background: linear-gradient(180deg, var(--oak-mid), var(--oak-dark));
+    border-bottom: 2px solid rgba(204,155,92,0.55);
+    color: var(--parchment);
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    z-index: 10;
+  }
+  .brand { font-weight: 800; font-size: 18px; letter-spacing: 0.4px; display: flex; align-items: center; gap: 6px; }
+  .phase-pill {
+    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(204,155,92,0.45);
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #fff; display: inline-block; }
+  .spacer { flex: 1; }
+  .dice-box {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(0,0,0,0.28); padding: 4px 10px; border-radius: 999px;
+  }
+  .die {
+    width: 24px; height: 24px; background: var(--parchment); color: var(--ink);
+    border: 1.5px solid var(--oak-mid); border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px;
+  }
+  .btn {
+    border: 1.2px solid rgba(204,155,92,0.75);
+    border-radius: 9px;
+    padding: 6px 12px;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    color: var(--parchment);
+    background: linear-gradient(180deg, #83562d, #5c3a1d);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.26);
+    transition: transform 0.1s, opacity 0.15s;
+    font-family: inherit;
+  }
+  .btn:hover:not(:disabled) { filter: brightness(1.07); }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-red { background: linear-gradient(180deg, #cf463c, #a42c24); }
+  .btn-green { background: linear-gradient(180deg, #2fa167, #1f7449); }
+  .btn-gold { background: linear-gradient(180deg, #e2aa3b, #bd8218); color: #26180c; }
+  .btn-violet { background: linear-gradient(180deg, #8454c4, #5d3791); }
+
+  .main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 12px;
+    padding: 12px;
+    min-height: 0;
+  }
+  @media (max-width: 880px) {
+    body { height: auto; min-height: 100vh; overflow: auto; }
+    .main { grid-template-columns: 1fr; }
+  }
+  .left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+  }
+  .board-frame {
+    flex: 1;
+    min-height: 380px;
+    position: relative;
+    border-radius: 20px;
+    border: 6px solid var(--oak-mid);
+    box-shadow: inset 0 0 0 1.5px rgba(204,155,92,0.5), 0 10px 28px rgba(0,0,0,0.42);
+    background: radial-gradient(circle at center, #256a8a 0%, #174561 55%, #0e2c42 100%);
+    overflow: hidden;
+  }
+  canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+
+  .dock {
+    background: linear-gradient(135deg, var(--parchment), var(--parchment-warm));
+    border: 1.5px solid var(--parchment-edge);
+    border-radius: 15px;
+    padding: 10px 12px;
+    box-shadow: 0 5px 16px rgba(0,0,0,0.28);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dock-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .res-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .res-chip {
+    background: var(--parchment);
+    border: 1.8px solid var(--parchment-edge);
+    border-radius: 10px;
+    padding: 4px 8px;
+    min-width: 54px;
+    text-align: center;
+    font-size: 12px;
+  }
+  .res-chip .num { font-weight: 900; font-size: 15px; display: block; }
+  .res-chip .lbl { font-size: 10px; color: var(--muted); }
+
+  .sidebar {
+    background: linear-gradient(135deg, var(--parchment), var(--parchment-warm));
+    border: 1.5px solid var(--parchment-edge);
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+  }
+  .players-list { display: flex; flex-direction: column; gap: 7px; }
+  .player-card {
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 9px; border-radius: 11px;
+    border: 1.5px solid rgba(199,178,140,0.75);
+    background: rgba(255,255,255,0.4);
+    transition: all 0.2s;
+  }
+  .player-card.active {
+    background: rgba(214,148,31,0.16);
+    border-color: var(--amber);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; border: 2px solid #fff; flex-shrink: 0;
+  }
+  .p-info { flex: 1; min-width: 0; }
+  .p-name { font-weight: 800; font-size: 13px; display: flex; align-items: center; gap: 5px; }
+  .badge { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 999px; color: #fff; }
+  .p-stats { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .vp-box {
+    width: 38px; height: 38px; border-radius: 9px;
+    background: var(--parchment); border: 1.5px solid var(--parchment-edge);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .vp-box strong { font-size: 16px; line-height: 1; }
+  .vp-box span { font-size: 9px; color: var(--muted); font-weight: 700; }
+
+  .feed-title { font-size: 13px; font-weight: 800; border-top: 1px solid var(--parchment-edge); padding-top: 8px; display: flex; justify-content: space-between; }
+  .feed { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 2px; min-height: 160px; }
+  .feed-item {
+    background: rgba(255,255,255,0.52);
+    border: 1px solid rgba(199,178,140,0.65);
+    border-radius: 10px;
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  .feed-item.talk { background: var(--parchment); border-color: rgba(115,74,38,0.35); }
+  .feed-head { display: flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 3px; font-size: 11.5px; }
+  .thought-btn { background: none; border: none; color: var(--violet); font-size: 10.5px; font-weight: 700; padding: 3px 0 0; cursor: pointer; }
+  .thought-box { margin-top: 4px; background: rgba(112,69,171,0.09); border-radius: 7px; padding: 5px 7px; font-size: 11px; color: var(--muted); display: none; }
+  .thought-box.open { display: block; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    display: none; align-items: center; justify-content: center; z-index: 40; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--parchment); border: 2.5px solid var(--oak-mid);
+    border-radius: 18px; padding: 18px; width: 100%; max-width: 520px;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.45); max-height: 88vh; overflow-y: auto;
+  }
+  .modal h3 { margin: 0 0 10px; color: var(--oak-dark); }
+  .trade-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; }
+  .trade-col { background: var(--parchment-warm); padding: 10px; border-radius: 12px; }
+  .trade-row { display: flex; align-items: center; justify-content: space-between; margin: 6px 0; font-size: 13px; }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .step-btn { width: 24px; height: 24px; border-radius: 50%; border: none; background: var(--oak-mid); color: #fff; font-weight: 900; cursor: pointer; }
+  .pitch-input { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1.5px solid var(--parchment-edge); font-family: inherit; margin: 6px 0 10px; }
+  .reply-card { background: #fff; border: 1px solid var(--parchment-edge); border-radius: 11px; padding: 9px; margin-top: 8px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">🏝️ IsleCraft <span style="font-size:11px;opacity:.8;font-weight:500;">iPad Preview</span></div>
+  <div class="phase-pill">
+    <span class="dot" id="activeDot" style="background:var(--crimson)"></span>
+    <span id="phaseBanner">开局第 1 轮：点击棋盘金色圆点建造据点</span>
+  </div>
+  <div class="spacer"></div>
+  <div class="dice-box" id="diceBox" style="display:none;">
+    <div class="die" id="die1">3</div>
+    <div class="die" id="die2">4</div>
+    <strong id="diceSum" style="color:var(--oak-gold);font-size:13px;">= 7</strong>
+  </div>
+  <button class="btn btn-violet" id="spectateBtn" onclick="toggleSpectate()">🤖 全AI观战</button>
+  <button class="btn" onclick="resetGame(false)">🎲 新海岛</button>
+  <button class="btn" id="langBtn" onclick="toggleLang()">EN</button>
+</div>
+
+<div class="main">
+  <div class="left-col">
+    <div class="board-frame">
+      <canvas id="boardCanvas"></canvas>
+    </div>
+    <div class="dock">
+      <div class="dock-row">
+        <div class="res-chips" id="handChips"></div>
+        <div class="spacer"></div>
+        <div id="turnButtons" style="display:flex;gap:7px;flex-wrap:wrap;"></div>
+      </div>
+      <div class="dock-row" id="buildRow" style="display:none;">
+        <button class="btn" id="btnRoad" onclick="setBuildMode('road')">🛤️ 修路 (🌲🧱)</button>
+        <button class="btn" id="btnSett" onclick="setBuildMode('settlement')">🏠 据点 (🌲🧱🐑🌾)</button>
+        <button class="btn" id="btnCity" onclick="setBuildMode('city')">🏰 城堡 (🌾🌾⛰️⛰️⛰️)</button>
+        <button class="btn" id="btnCard" onclick="buyDevCard()">📜 进步卡 (🐑🌾⛰️)</button>
+        <button class="btn btn-green" onclick="openTradeModal()">⚖️ AI 谈判 / 港口贸易</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="players-list" id="playersList"></div>
+    <div class="feed-title">
+      <span id="feedTitle">💬 AI 外交与海岛日志</span>
+      <span style="font-size:11px;color:var(--muted)" id="targetBadge">🎯 10 VP</span>
+    </div>
+    <div class="feed" id="feedList"></div>
+  </div>
+</div>
+
+<!-- Trade & Diplomacy Modal -->
+<div class="modal-backdrop" id="tradeModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3 id="tradeTitle">⚖️ 与 AI Agent 交易谈判 &amp; 港口兑换</h3>
+      <button class="btn" onclick="closeTradeModal()">✕</button>
+    </div>
+    <div class="trade-grid">
+      <div class="trade-col">
+        <strong id="offerHdr">你给出</strong>
+        <div id="offerControls"></div>
+      </div>
+      <div class="trade-col">
+        <strong id="reqHdr">你换取</strong>
+        <div id="reqControls"></div>
+      </div>
+    </div>
+    <input class="pitch-input" id="pitchInput" placeholder="输入外交话术，例如：换我1块矿石，下回合海盗不放你家！" />
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-green" style="flex:1" onclick="sendTradeProposal()" id="sendTradeBtn">📨 发给全部 AI Agent 评估</button>
+      <button class="btn btn-gold" onclick="quickBankTrade()" id="bankTradeBtn">⚓ 4:1 / 港口直接兑换</button>
+    </div>
+    <div id="tradeReplies"></div>
+  </div>
+</div>
+
+<script>
+const RES_LIST = ['wood','brick','wool','grain','ore'];
+const RES_META = {
+  wood:  { emoji:'🌲', zh:'木材', en:'Wood', color:'#306e3d' },
+  brick: { emoji:'🧱', zh:'砖土', en:'Brick', color:'#b84c30' },
+  wool:  { emoji:'🐑', zh:'羊毛', en:'Wool', color:'#73a347' },
+  grain: { emoji:'🌾', zh:'谷物', en:'Grain', color:'#d19e29' },
+  ore:   { emoji:'⛰️', zh:'矿石', en:'Ore', color:'#616e80' }
+};
+const TERRAIN_TO_RES = { forest:'wood', hills:'brick', pasture:'wool', fields:'grain', mountains:'ore', desert:null };
+const TERRAIN_COLORS = {
+  forest: ['#337542','#215230'], hills: ['#c4633d','#944026'],
+  pasture: ['#8fbd5c','#669640'], fields: ['#ebbd45','#c78f26'],
+  mountains: ['#858f9e','#545e6e'], desert: ['#e3c48a','#bf9c63']
+};
+const PIPS = {2:1,3:2,4:3,5:4,6:5,8:5,9:4,10:3,11:2,12:1};
+const COSTS = {
+  road: {wood:1, brick:1},
+  settlement: {wood:1, brick:1, wool:1, grain:1},
+  city: {grain:2, ore:3},
+  dev: {wool:1, grain:1, ore:1}
+};
+
+let lang = 'zh';
+let allAI = false;
+let G = null;
+let aiTimer = null;
+let tradeOffer = {wood:0,brick:0,wool:0,grain:0,ore:0};
+let tradeReq = {wood:0,brick:0,wool:0,grain:0,ore:0};
+
+const t = (zh, en) => lang === 'zh' ? zh : en;
+const sqrt3 = Math.sqrt(3);
+
+function generateBoard() {
+  const coords = [
+    [0,-2],[1,-2],[2,-2],[2,-1],[2,0],[1,1],[0,2],[-1,2],[-2,2],[-2,1],[-2,0],[-1,-1],
+    [0,-1],[1,-1],[1,0],[0,1],[-1,1],[-1,0],[0,0]
+  ];
+  const terrains = [
+    'forest','forest','forest','forest','hills','hills','hills',
+    'pasture','pasture','pasture','pasture','fields','fields','fields','fields',
+    'mountains','mountains','mountains','desert'
+  ].sort(() => Math.random() - 0.5);
+
+  const nonDesert = terrains.map((tr,i)=>tr==='desert'?-1:i).filter(i=>i>=0);
+  const adj = (a,b) => Math.max(Math.abs(a[0]-b[0]), Math.abs(a[1]-b[1]), Math.abs((-a[0]-a[1])-(-b[0]-b[1]))) === 1;
+
+  let redPick = [];
+  for (let tries=0; tries<120 && redPick.length<4; tries++) {
+    const sh = [...nonDesert].sort(()=>Math.random()-0.5);
+    redPick = [];
+    for (const idx of sh) {
+      if (!redPick.some(r => adj(coords[r], coords[idx]))) {
+        redPick.push(idx);
+        if (redPick.length === 4) break;
+      }
+    }
+  }
+  const tokens = {};
+  const reds = [6,6,8,8].sort(()=>Math.random()-0.5);
+  redPick.forEach((h,i) => tokens[h] = reds[i]);
+  const others = [2,3,3,4,4,5,5,9,9,10,10,11,11,12].sort(()=>Math.random()-0.5);
+  let oi = 0;
+  nonDesert.forEach(h => { if (!tokens[h]) tokens[h] = others[oi++]; });
+
+  const vMap = new Map(), vertices = [];
+  const eMap = new Map(), edges = [];
+  const hexes = [];
+
+  coords.forEach(([q,r], hid) => {
+    const cx = sqrt3 * (q + r * 0.5), cy = 1.5 * r;
+    const hVerts = [], hEdges = [];
+    for (let i=0;i<6;i++) {
+      const a = i * Math.PI/3 - Math.PI/2;
+      const x = cx + Math.cos(a), y = cy + Math.sin(a);
+      const key = `${Math.round(x*1000)},${Math.round(y*1000)}`;
+      let vid = vMap.get(key);
+      if (vid === undefined) {
+        vid = vertices.length;
+        vMap.set(key, vid);
+        vertices.push({id:vid, x, y, hexes:[], adjV:[], adjE:[], harbor:null});
+      }
+      if (!vertices[vid].hexes.includes(hid)) vertices[vid].hexes.push(hid);
+      hVerts.push(vid);
+    }
+    for (let i=0;i<6;i++) {
+      const u = hVerts[i], v = hVerts[(i+1)%6];
+      const a = Math.min(u,v), b = Math.max(u,v);
+      const key = `${a}-${b}`;
+      let eid = eMap.get(key);
+      if (eid === undefined) {
+        eid = edges.length;
+        eMap.set(key, eid);
+        edges.push({id:eid, v1:a, v2:b, hexes:[]});
+      }
+      if (!edges[eid].hexes.includes(hid)) edges[eid].hexes.push(hid);
+      if (!vertices[u].adjV.includes(v)) vertices[u].adjV.push(v);
+      if (!vertices[v].adjV.includes(u)) vertices[v].adjV.push(u);
+      if (!vertices[u].adjE.includes(eid)) vertices[u].adjE.push(eid);
+      if (!vertices[v].adjE.includes(eid)) vertices[v].adjE.push(eid);
+      hEdges.push(eid);
+    }
+    hexes.push({id:hid, q, r, cx, cy, terrain:terrains[hid], num:tokens[hid]||null, verts:hVerts, edges:hEdges});
+  });
+
+  // 9 non-overlapping coastal harbors
+  const coastal = edges.filter(e => e.hexes.length === 1).sort((a,b) => {
+    const ma = [(vertices[a.v1].x+vertices[a.v2].x)/2, (vertices[a.v1].y+vertices[a.v2].y)/2];
+    const mb = [(vertices[b.v1].x+vertices[b.v2].x)/2, (vertices[b.v1].y+vertices[b.v2].y)/2];
+    return Math.atan2(ma[1],ma[0]) - Math.atan2(mb[1],mb[0]);
+  });
+  const slots = [0,3,7,10,14,17,20,24,27];
+  const hTypes = ['3:1','wood','3:1','brick','3:1','wool','3:1','grain','ore'];
+  const harbors = slots.map((s, idx) => {
+    const e = coastal[s];
+    const ht = hTypes[idx];
+    vertices[e.v1].harbor = ht;
+    vertices[e.v2].harbor = ht;
+    const mx = (vertices[e.v1].x+vertices[e.v2].x)/2;
+    const my = (vertices[e.v1].y+vertices[e.v2].y)/2;
+    const hc = hexes[e.hexes[0]];
+    const dx = mx - hc.cx, dy = my - hc.cy, len = Math.hypot(dx,dy)||1;
+    return { v1:e.v1, v2:e.v2, type:ht, bx: mx + dx/len*0.6, by: my + dy/len*0.6 };
+  });
+
+  const desertId = hexes.find(h => h.terrain === 'desert').id;
+  return { hexes, vertices, edges, harbors, desertId };
+}
+
+function resetGame(spectateMode) {
+  if (aiTimer) clearTimeout(aiTimer);
+  allAI = spectateMode;
+  document.getElementById('spectateBtn').textContent = allAI ? t('👤 切回真人对局','👤 Play as Human') : t('🤖 全AI观战','🤖 All-AI Arena');
+  const board = generateBoard();
+  const players = [
+    { id:0, name: allAI ? t('凯工匠','Artisan Kai') : t('岛主（你）','Navigator (You)'), color:'#c73f35', avatar: allAI ? '🏗️' : '👤', isAI: allAI, badge: allAI ? 'AI' : 'YOU', persona:'expansionist', res:{wood:0,brick:0,wool:0,grain:0,ore:0}, sett:0, city:0, road:0, knights:0, vpCards:0, longest:0 },
+    { id:1, name: t('奥托男爵','Baron Otto'), color:'#296bb8', avatar:'🧭', isAI:true, badge:'AI', persona:'roadBaron', res:{wood:0,brick:0,wool:0,grain:0,ore:0}, sett:0, city:0, road:0, knights:0, vpCards:0, longest:0 },
+    { id:2, name: t('伊索尔德夫人','Lady Isolde'), color:'#298f5c', avatar:'⛵', isAI:true, badge:'LLM', persona:'harborDiplomat', res:{wood:0,brick:0,wool:0,grain:0,ore:0}, sett:0, city:0, road:0, knights:0, vpCards:0, longest:0 },
+    { id:3, name: t('魏学士','Scholar Wei'), color:'#d6941f', avatar:'🦉', isAI:true, badge:'AI', persona:'citadelScholar', res:{wood:0,brick:0,wool:0,grain:0,ore:0}, sett:0, city:0, road:0, knights:0, vpCards:0, longest:0 },
+  ];
+  G = {
+    board, players,
+    setupOrder: [0,1,2,3,3,2,1,0], setupIdx: 0,
+    cur: 0, turn: 0, phase: 'setupSettlement', anchorV: null,
+    robberHex: board.desertId,
+    buildings: {}, roads: {},
+    longestHolder: null, largestHolder: null,
+    buildMode: null, lastDice: null, targetVP: 10,
+    feed: []
+  };
+  addFeed(null, t('海岛领航员','Harbor Master'), null, t('新海岛生成完成（6/8 不相邻）！请按蛇形顺序放置初始据点与道路。','New fair island ready! Place starting outposts and roads in snake order.'), false, null);
+  renderAll();
+  scheduleAI();
+}
+
+function toggleSpectate() { resetGame(!allAI); }
+function toggleLang() {
+  lang = lang === 'zh' ? 'en' : 'zh';
+  document.getElementById('langBtn').textContent = lang === 'zh' ? 'EN' : '中文';
+  resetGame(allAI);
+}
+
+function addFeed(pid, speaker, color, text, isTalk, thought) {
+  G.feed.unshift({ id: Math.random().toString(36).slice(2), turn: G.turn, speaker, color, text, isTalk, thought, isLLM: pid===2 });
+  if (G.feed.length > 60) G.feed.pop();
+}
+
+function canAfford(p, cost) {
+  return Object.entries(cost).every(([k,v]) => (p.res[k]||0) >= v);
+}
+function spend(p, cost) {
+  Object.entries(cost).forEach(([k,v]) => p.res[k] -= v);
+}
+function totalCards(p) { return RES_LIST.reduce((s,r)=>s+p.res[r],0); }
+function visibleVP(pid) {
+  const p = G.players[pid];
+  return p.sett + p.city*2 + (G.longestHolder===pid?2:0) + (G.largestHolder===pid?2:0);
+}
+function totalVP(pid) { return visibleVP(pid) + G.players[pid].vpCards; }
+
+function legalSetupVerts() {
+  return G.board.vertices.filter(v => !G.buildings[v.id] && !v.adjV.some(n => G.buildings[n])).map(v=>v.id);
+}
+function legalSetupEdges(vid) {
+  return G.board.vertices[vid].adjE.filter(eid => G.roads[eid] === undefined);
+}
+function legalRoads(pid) {
+  if (G.players[pid].road >= 15) return [];
+  const conn = v => (G.buildings[v] && G.buildings[v].pid===pid) || (!G.buildings[v] && G.board.vertices[v].adjE.some(e=>G.roads[e]===pid));
+  return G.board.edges.filter(e => G.roads[e.id]===undefined && (conn(e.v1)||conn(e.v2))).map(e=>e.id);
+}
+function legalSetts(pid) {
+  if (G.players[pid].sett >= 5) return [];
+  return G.board.vertices.filter(v => !G.buildings[v.id] && !v.adjV.some(n=>G.buildings[n]) && v.adjE.some(e=>G.roads[e]===pid)).map(v=>v.id);
+}
+function legalCities(pid) {
+  if (G.players[pid].city >= 4) return [];
+  return Object.entries(G.buildings).filter(([,b])=>b.pid===pid && b.kind==='settlement').map(([k])=>Number(k));
+}
+function bestRate(pid, res) {
+  let rate = 4;
+  Object.entries(G.buildings).forEach(([vid,b])=>{
+    if (b.pid!==pid) return;
+    const h = G.board.vertices[vid].harbor;
+    if (h === res) rate = 2;
+    else if (h === '3:1' && rate > 3) rate = 3;
+  });
+  return rate;
+}
+
+function recalcLongest() {
+  G.players.forEach(p => {
+    const adj = {};
+    Object.entries(G.roads).forEach(([eid, owner]) => {
+      if (owner !== p.id) return;
+      const e = G.board.edges[eid];
+      (adj[e.v1] = adj[e.v1]||[]).push([Number(eid), e.v2]);
+      (adj[e.v2] = adj[e.v2]||[]).push([Number(eid), e.v1]);
+    });
+    let best = 0;
+    const used = new Set();
+    const dfs = (v, isStart) => {
+      if (!isStart && G.buildings[v] && G.buildings[v].pid !== p.id) return 0;
+      let loc = 0;
+      for (const [eid, nv] of (adj[v]||[])) {
+        if (used.has(eid)) continue;
+        used.add(eid);
+        loc = Math.max(loc, 1 + dfs(nv, false));
+        used.delete(eid);
+      }
+      return loc;
+    };
+    Object.keys(adj).forEach(v => best = Math.max(best, dfs(Number(v), true)));
+    p.longest = best;
+  });
+  const maxL = Math.max(...G.players.map(p=>p.longest));
+  if (maxL >= 5) {
+    const leaders = G.players.filter(p=>p.longest===maxL);
+    if (leaders.length === 1 && (G.longestHolder === null || maxL > G.players[G.longestHolder].longest)) {
+      G.longestHolder = leaders[0].id;
+      addFeed(leaders[0].id, leaders[0].name, leaders[0].color, t('荣膺【最长商道 (+2 VP)】！','Claimed [Longest Trade Route (+2 VP)]!'), false, null);
+    }
+  }
+}
+
+function checkWin() {
+  const pid = G.cur;
+  if (totalVP(pid) >= G.targetVP) {
+    G.phase = 'gameOver';
+    addFeed(pid, G.players[pid].name, G.players[pid].color, t(`🏆 率先达到 ${totalVP(pid)} VP，赢得海岛霸主！`, `🏆 Reached ${totalVP(pid)} VP and won IsleCraft!`), false, null);
+    return true;
+  }
+  return false;
+}
+
+function placeSetupSett(vid) {
+  if (G.phase !== 'setupSettlement' || !legalSetupVerts().includes(vid)) return;
+  const p = G.players[G.cur];
+  G.buildings[vid] = { pid: p.id, kind: 'settlement' };
+  p.sett++;
+  const round = G.setupIdx < 4 ? 1 : 2;
+  if (round === 2) {
+    G.board.vertices[vid].hexes.forEach(hid => {
+      const r = TERRAIN_TO_RES[G.board.hexes[hid].terrain];
+      if (r) p.res[r]++;
+    });
+  }
+  G.anchorV = vid;
+  G.phase = 'setupRoad';
+  renderAll();
+  scheduleAI();
+}
+
+function placeSetupRoad(eid) {
+  if (G.phase !== 'setupRoad' || !legalSetupEdges(G.anchorV).includes(eid)) return;
+  const p = G.players[G.cur];
+  G.roads[eid] = p.id;
+  p.road++;
+  recalcLongest();
+  G.setupIdx++;
+  if (G.setupIdx >= G.setupOrder.length) {
+    G.cur = 0; G.turn = 1; G.phase = 'preRoll';
+    addFeed(null, t('海岛领航员','Harbor Master'), null, t('开局就绪！第 1 回合开始。','Setup complete! Turn 1 begins.'), false, null);
+  } else {
+    G.cur = G.setupOrder[G.setupIdx];
+    G.phase = 'setupSettlement';
+  }
+  renderAll();
+  scheduleAI();
+}
+
+function rollDice() {
+  if (G.phase !== 'preRoll') return;
+  const d1 = 1 + Math.floor(Math.random()*6), d2 = 1 + Math.floor(Math.random()*6);
+  const sum = d1 + d2;
+  G.lastDice = [d1, d2];
+  const p = G.players[G.cur];
+  if (sum === 7) {
+    G.players.forEach(pl => {
+      const tc = totalCards(pl);
+      if (tc > 7) {
+        let drop = Math.floor(tc/2);
+        while (drop > 0) {
+          const rich = RES_LIST.reduce((a,b)=>pl.res[a]>=pl.res[b]?a:b);
+          pl.res[rich]--; drop--;
+        }
+      }
+    });
+    addFeed(p.id, p.name, p.color, t(`掷出 7 点！海盗出没，请移动海盗。`, `Rolled 7! The Bandit stirs — move the Bandit.`), false, null);
+    G.phase = 'movingRobber';
+  } else {
+    let notes = [];
+    G.board.hexes.forEach(h => {
+      if (h.num !== sum || h.id === G.robberHex) return;
+      const r = TERRAIN_TO_RES[h.terrain]; if (!r) return;
+      h.verts.forEach(vid => {
+        const b = G.buildings[vid];
+        if (!b) return;
+        const amt = b.kind === 'city' ? 2 : 1;
+        G.players[b.pid].res[r] += amt;
+        notes.push(`${G.players[b.pid].name}+${amt}${RES_META[r].emoji}`);
+      });
+    });
+    addFeed(p.id, p.name, p.color, t(`掷出 ${sum} 点：${notes.length?notes.join(' · '):'本轮无产出'}`, `Rolled ${sum}: ${notes.length?notes.join(' · '):'No yield'}`), false, null);
+    G.phase = 'main';
+  }
+  renderAll();
+  scheduleAI();
+}
+
+function moveRobber(hid) {
+  if (G.phase !== 'movingRobber' || hid === G.robberHex) return;
+  G.robberHex = hid;
+  const p = G.players[G.cur];
+  const victims = [...new Set(G.board.hexes[hid].verts.map(v=>G.buildings[v]).filter(b=>b && b.pid!==p.id && totalCards(G.players[b.pid])>0).map(b=>b.pid))];
+  if (victims.length) {
+    const vic = G.players[victims[0]];
+    const pool = RES_LIST.flatMap(r => Array(vic.res[r]).fill(r));
+    const stolen = pool[Math.floor(Math.random()*pool.length)];
+    vic.res[stolen]--; p.res[stolen]++;
+    addFeed(p.id, p.name, p.color, t(`海盗封锁了地块 #${hid} 并从 ${vic.name} 处夺走 1 张牌！`, `Moved Bandit to hex #${hid} and stole 1 card from ${vic.name}!`), false, null);
+  }
+  G.phase = 'main';
+  renderAll();
+  scheduleAI();
+}
+
+function setBuildMode(m) {
+  G.buildMode = G.buildMode === m ? null : m;
+  renderAll();
+}
+
+function buyDevCard() {
+  const p = G.players[G.cur];
+  if (G.phase !== 'main' || !canAfford(p, COSTS.dev)) return;
+  spend(p, COSTS.dev);
+  if (Math.random() < 0.35) {
+    p.vpCards++;
+    addFeed(p.id, p.name, p.color, t('购买进步卡并获得【海岛丰碑 +1 VP】！','Purchased Progress Card: [Monument +1 VP]!'), false, null);
+  } else {
+    p.knights++;
+    if (p.knights >= 3 && (G.largestHolder === null || p.knights > G.players[G.largestHolder].knights)) {
+      G.largestHolder = p.id;
+      addFeed(p.id, p.name, p.color, t('荣膺【最大卫队 (+2 VP)】！','Claimed [Largest Guard (+2 VP)]!'), false, null);
+    } else {
+      addFeed(p.id, p.name, p.color, t('购买了 1 张【巡岛卫兵】进步卡。','Purchased an [Island Guard] Progress Card.'), false, null);
+    }
+  }
+  checkWin();
+  renderAll();
+}
+
+function endTurn() {
+  if (G.phase !== 'main') return;
+  G.buildMode = null;
+  G.cur = (G.cur + 1) % G.players.length;
+  G.turn++;
+  G.phase = 'preRoll';
+  renderAll();
+  scheduleAI();
+}
+
+function scoreVertex(vid) {
+  const v = G.board.vertices[vid];
+  return v.hexes.reduce((s,h)=>s+(PIPS[G.board.hexes[h].num]||0)*2.5, 0) + (v.harbor ? 3.5 : 0);
+}
+
+function scheduleAI() {
+  if (aiTimer) clearTimeout(aiTimer);
+  if (!G || G.phase === 'gameOver') return;
+  const p = G.players[G.cur];
+  if (!p.isAI) return;
+  aiTimer = setTimeout(() => runAIStep(p), allAI ? 380 : 650);
+}
+
+function runAIStep(p) {
+  if (G.phase === 'setupSettlement') {
+    const best = legalSetupVerts().sort((a,b)=>scoreVertex(b)-scoreVertex(a))[0];
+    const pips = G.board.vertices[best].hexes.reduce((s,h)=>s+(PIPS[G.board.hexes[h].num]||0),0);
+    addFeed(p.id, p.name, p.color, t(`这处 ${pips} 点高产交汇点正合我意！`, `This ${pips}-pip intersection fits my strategy perfectly!`), true,
+      t(`评估全岛顶点概率与港口收益，顶点 #${best} 得分最高 (${scoreVertex(best).toFixed(1)})。`, `Scored all open vertices; #${best} ranked highest (${scoreVertex(best).toFixed(1)}).`));
+    placeSetupSett(best);
+  } else if (G.phase === 'setupRoad') {
+    const eid = legalSetupEdges(G.anchorV)[0];
+    placeSetupRoad(eid);
+  } else if (G.phase === 'preRoll') {
+    rollDice();
+  } else if (G.phase === 'movingRobber') {
+    const bestH = G.board.hexes.filter(h=>h.id!==G.robberHex).sort((a,b)=>{
+      const sc = h => h.verts.reduce((s,v)=>{
+        const bld = G.buildings[v]; if (!bld) return s;
+        return s + (bld.pid===p.id ? -12 : (PIPS[h.num]||0)*(bld.kind==='city'?2:1)*(1+visibleVP(bld.pid)*0.25));
+      },0);
+      return sc(b)-sc(a);
+    })[0];
+    addFeed(p.id, p.name, p.color, t('海盗去领跑者那边转转吧！','Sending the Bandit to slow down the front-runner!'), true,
+      t(`目标地块 #${bestH.id}（点数 ${bestH.num||'-'}）对对手产出干扰最大且不伤己方。`, `Hex #${bestH.id} maximizes rival disruption with zero self-block.`));
+    moveRobber(bestH.id);
+  } else if (G.phase === 'main') {
+    // AI builds greedily: City > Settlement > Road > DevCard > Bank Trade > End Turn
+    if (canAfford(p, COSTS.city) && legalCities(p.id).length) {
+      const vid = legalCities(p.id).sort((a,b)=>scoreVertex(b)-scoreVertex(a))[0];
+      spend(p, COSTS.city); G.buildings[vid].kind='city'; p.sett--; p.city++;
+      addFeed(p.id, p.name, p.color, t('宏伟城堡竣工，产量翻倍！','Citadel complete — double harvest incoming!'), true, t(`优先升级高产顶点 #${vid} 为城堡。`,`Upgraded highest-pip outpost #${vid} to Citadel.`));
+      if (!checkWin()) { renderAll(); scheduleAI(); return; }
+      renderAll(); return;
+    }
+    if (canAfford(p, COSTS.settlement) && legalSetts(p.id).length) {
+      const vid = legalSetts(p.id).sort((a,b)=>scoreVertex(b)-scoreVertex(a))[0];
+      spend(p, COSTS.settlement); G.buildings[vid]={pid:p.id,kind:'settlement'}; p.sett++; recalcLongest();
+      addFeed(p.id, p.name, p.color, t('新据点落成，继续扩张！','Another Outpost established on the isle!'), true, t(`顶点 #${vid} 拓展资源覆盖率。`,`Expanded to vertex #${vid} for fresh production.`));
+      if (!checkWin()) { renderAll(); scheduleAI(); return; }
+      renderAll(); return;
+    }
+    if (canAfford(p, COSTS.road) && legalRoads(p.id).length && (legalSetts(p.id).length === 0 || p.longest < 5)) {
+      const eid = legalRoads(p.id)[0];
+      spend(p, COSTS.road); G.roads[eid]=p.id; p.road++; recalcLongest();
+      addFeed(p.id, p.name, p.color, t(`修建了道路（当前最长 ${p.longest}）。`,`Built a road (route length ${p.longest}).`), false, null);
+      if (!checkWin()) { renderAll(); scheduleAI(); return; }
+      renderAll(); return;
+    }
+    if (canAfford(p, COSTS.dev)) {
+      buyDevCard();
+      if (G.phase !== 'gameOver') scheduleAI();
+      return;
+    }
+    // Try bank trade if rich in one resource
+    for (const r of RES_LIST) {
+      const rate = bestRate(p.id, r);
+      if (p.res[r] >= rate) {
+        const need = RES_LIST.filter(x=>x!==r).sort((a,b)=>p.res[a]-p.res[b])[0];
+        p.res[r] -= rate; p.res[need]++;
+        addFeed(p.id, p.name, p.color, t(`港口 ${rate}:1 兑换了 1${RES_META[need].emoji}。`,`Harbor traded ${rate}:1 for 1${RES_META[need].emoji}.`), false, null);
+        renderAll(); scheduleAI(); return;
+      }
+    }
+    endTurn();
+  }
+}
+
+// Trade Modal Logic
+function openTradeModal() {
+  tradeOffer = {wood:0,brick:0,wool:0,grain:0,ore:0};
+  tradeReq = {wood:0,brick:0,wool:0,grain:0,ore:0};
+  document.getElementById('tradeReplies').innerHTML = '';
+  renderTradeModal();
+  document.getElementById('tradeModal').classList.add('open');
+}
+function closeTradeModal() { document.getElementById('tradeModal').classList.remove('open'); }
+function renderTradeModal() {
+  const p = G.players[0];
+  document.getElementById('tradeTitle').textContent = t('⚖️ 与 AI Agent 交易谈判 & 港口兑换','⚖️ Negotiate with AI Agents & Harbor Bank');
+  document.getElementById('offerHdr').textContent = t('你给出','You Offer');
+  document.getElementById('reqHdr').textContent = t('你换取','You Request');
+  const buildCtrl = (obj, containerId, isOffer) => {
+    document.getElementById(containerId).innerHTML = RES_LIST.map(r => `
+      <div class="trade-row">
+        <span>${RES_META[r].emoji} ${RES_META[r][lang]} ${isOffer?`(${p.res[r]})`:''}</span>
+        <div class="stepper">
+          <button class="step-btn" onclick="stepTrade('${isOffer?'off':'req'}','${r}',-1)">-</button>
+          <strong style="width:18px;text-align:center">${obj[r]}</strong>
+          <button class="step-btn" onclick="stepTrade('${isOffer?'off':'req'}','${r}',1)">+</button>
+        </div>
+      </div>`).join('');
+  };
+  buildCtrl(tradeOffer, 'offerControls', true);
+  buildCtrl(tradeReq, 'reqControls', false);
+}
+function stepTrade(kind, r, d) {
+  const p = G.players[0];
+  if (kind==='off') tradeOffer[r] = Math.max(0, Math.min(p.res[r], tradeOffer[r]+d));
+  else tradeReq[r] = Math.max(0, Math.min(3, tradeReq[r]+d));
+  renderTradeModal();
+}
+function sendTradeProposal() {
+  const offSum = RES_LIST.reduce((s,r)=>s+tradeOffer[r],0);
+  const reqSum = RES_LIST.reduce((s,r)=>s+tradeReq[r],0);
+  if (!offSum || !reqSum) return;
+  const pitch = document.getElementById('pitchInput').value.trim();
+  const repliesEl = document.getElementById('tradeReplies');
+  repliesEl.innerHTML = '';
+  G.players.slice(1).forEach(ai => {
+    const canGive = RES_LIST.every(r => ai.res[r] >= tradeReq[r]);
+    let accepted = canGive && (offSum >= reqSum) && (visibleVP(0) < 8 || offSum > reqSum);
+    let msg = !canGive
+      ? t('我手头正好缺这批资源，下回合再谈。','I do not have those resources right now.')
+      : accepted
+        ? (pitch ? t(`冲你这句话，成交！愿海风保佑双方！`,`With that pitch — deal! Fair winds to us both!`) : t('条件公道，我同意这笔交易！','Fair bargain — I accept!'))
+        : t('你目前积分领先，这笔报价对我不够划算，先婉拒。','You are ahead in VP and the margin is thin — I pass.');
+    addFeed(ai.id, ai.name, ai.color, msg, true, accepted ? t('资源互补且净收益 ≥ 0，接受交易。','Complementary resources with positive net value.') : t('库存不足或风险高于收益，婉拒。','Insufficient stock or unfavorable margin.'));
+    const card = document.createElement('div');
+    card.className = 'reply-card';
+    card.innerHTML = `<strong>${ai.avatar} ${ai.name}</strong> ${ai.badge==='LLM'?'<span class="badge" style="background:var(--violet)">LLM</span>':''}<div style="margin:4px 0">“${msg}”</div>` +
+      (accepted ? `<button class="btn btn-green" onclick="finalizeDeal(${ai.id})">${t('确认与 '+ai.name+' 成交','Finalize Deal')}</button>` : `<span style="color:var(--muted);font-size:11px">${t('已婉拒','Declined')}</span>`);
+    repliesEl.appendChild(card);
+  });
+  renderAll();
+}
+function finalizeDeal(aiId) {
+  const me = G.players[0], ai = G.players[aiId];
+  RES_LIST.forEach(r => { me.res[r] -= tradeOffer[r]; ai.res[r] += tradeOffer[r]; ai.res[r] -= tradeReq[r]; me.res[r] += tradeReq[r]; });
+  addFeed(0, me.name, me.color, t(`与 ${ai.name} 达成资源交易！`, `Completed trade with ${ai.name}!`), false, null);
+  closeTradeModal();
+  renderAll();
+}
+function quickBankTrade() {
+  const me = G.players[0];
+  const give = RES_LIST.find(r => me.res[r] >= bestRate(0, r));
+  const want = RES_LIST.find(r => tradeReq[r] > 0 && r !== give);
+  if (!give || !want) { alert(t('请先持有足够同种资源（4张或港口2/3张）并在右侧选择想要换取的 1 种资源。','Hold enough of 1 resource (4, or 2/3 at a harbor) and pick 1 desired resource on the right.')); return; }
+  const rate = bestRate(0, give);
+  me.res[give] -= rate; me.res[want]++;
+  addFeed(0, me.name, me.color, t(`港口兑换 ${rate}${RES_META[give].emoji} → 1${RES_META[want].emoji}。`, `Harbor traded ${rate}${RES_META[give].emoji} → 1${RES_META[want].emoji}.`), false, null);
+  closeTradeModal();
+  renderAll();
+}
+
+// Rendering UI + Canvas Board
+let geoCache = { cx:0, cy:0, R:40 };
+
+function renderAll() {
+  const p = G.players[G.cur];
+  document.getElementById('activeDot').style.background = p.color;
+  const phaseMap = {
+    setupSettlement: t(`开局 · ${p.name}：点击金色圆点建据点`, `Setup · ${p.name}: Tap golden dot for Outpost`),
+    setupRoad: t(`开局 · ${p.name}：点击金色边线修道路`, `Setup · ${p.name}: Tap glowing edge for Road`),
+    preRoll: t(`第 ${G.turn} 回合 · ${p.name}：请掷骰子`, `Turn ${G.turn} · ${p.name}: Roll Dice`),
+    movingRobber: t(`${p.name}：点击任意地块移动海盗`, `${p.name}: Tap a hex to move Bandit`),
+    main: t(`第 ${G.turn} 回合 · ${p.name}：建造 / 谈判 / 结束回合`, `Turn ${G.turn} · ${p.name}: Build, Trade, or End Turn`),
+    gameOver: t(`🏆 ${p.name} 赢得海岛胜利！`, `🏆 ${p.name} Wins IsleCraft!`)
+  };
+  document.getElementById('phaseBanner').textContent = phaseMap[G.phase];
+
+  if (G.lastDice) {
+    document.getElementById('diceBox').style.display = 'flex';
+    document.getElementById('die1').textContent = G.lastDice[0];
+    document.getElementById('die2').textContent = G.lastDice[1];
+    document.getElementById('diceSum').textContent = '= ' + (G.lastDice[0]+G.lastDice[1]);
+  } else {
+    document.getElementById('diceBox').style.display = 'none';
+  }
+
+  // Hand chips (player 0 or active player)
+  const handP = G.players[0];
+  document.getElementById('handChips').innerHTML = RES_LIST.map(r => `
+    <div class="res-chip" style="border-color:${handP.res[r]>0?RES_META[r].color:'var(--parchment-edge)'}">
+      <span>${RES_META[r].emoji}</span>
+      <span class="num">${handP.res[r]}</span>
+      <span class="lbl">${RES_META[r][lang]}</span>
+    </div>`).join('');
+
+  const isHumanTurn = !p.isAI && G.phase !== 'gameOver';
+  const tb = document.getElementById('turnButtons');
+  tb.innerHTML = '';
+  if (isHumanTurn && G.phase === 'preRoll') {
+    tb.innerHTML = `<button class="btn btn-red" onclick="rollDice()">🎲 ${t('掷骰子','Roll Dice')}</button>`;
+  } else if (isHumanTurn && G.phase === 'main') {
+    tb.innerHTML = `<button class="btn btn-red" onclick="endTurn()">➡️ ${t('结束回合','End Turn')}</button>`;
+  } else if (p.isAI && G.phase !== 'gameOver') {
+    tb.innerHTML = `<span style="font-size:12px;color:var(--muted);font-weight:700">⏳ ${p.name} ${t('思考行动中...','thinking...')}</span>`;
+  }
+
+  const showBuild = isHumanTurn && G.phase === 'main';
+  document.getElementById('buildRow').style.display = showBuild ? 'flex' : 'none';
+  if (showBuild) {
+    document.getElementById('btnRoad').disabled = !(canAfford(p,COSTS.road) && legalRoads(p.id).length);
+    document.getElementById('btnSett').disabled = !(canAfford(p,COSTS.settlement) && legalSetts(p.id).length);
+    document.getElementById('btnCity').disabled = !(canAfford(p,COSTS.city) && legalCities(p.id).length);
+    document.getElementById('btnCard').disabled = !canAfford(p,COSTS.dev);
+    ['road','settlement','city'].forEach((m,i)=>{
+      const el = document.getElementById(['btnRoad','btnSett','btnCity'][i]);
+      el.classList.toggle('btn-gold', G.buildMode === m);
+    });
+  }
+
+  // Players list
+  document.getElementById('playersList').innerHTML = G.players.map(pl => {
+    const vp = (pl.id===0 || G.phase==='gameOver') ? totalVP(pl.id) : visibleVP(pl.id);
+    const badgeBg = pl.badge==='LLM' ? 'var(--violet)' : (pl.badge==='YOU' ? 'var(--emerald)' : 'var(--oak-mid)');
+    return `
+      <div class="player-card ${pl.id===G.cur?'active':''}">
+        <div class="avatar" style="background:${pl.color}">${pl.avatar}</div>
+        <div class="p-info">
+          <div class="p-name">${pl.name} <span class="badge" style="background:${badgeBg}">${pl.badge}</span></div>
+          <div class="p-stats">🃏${totalCards(pl)} 🛤️${pl.longest} 🛡️${pl.knights} ${G.longestHolder===pl.id?'👑🛤️':''} ${G.largestHolder===pl.id?'👑🛡️':''}</div>
+        </div>
+        <div class="vp-box"><strong>${vp}</strong><span>VP</span></div>
+      </div>`;
+  }).join('');
+
+  // Feed
+  document.getElementById('feedTitle').textContent = t('💬 AI 外交与海岛日志','💬 Agent Diplomacy & Log');
+  document.getElementById('feedList').innerHTML = G.feed.map(f => `
+    <div class="feed-item ${f.isTalk?'talk':''}">
+      <div class="feed-head">
+        ${f.color?`<span class="dot" style="background:${f.color};width:8px;height:8px"></span>`:''}
+        <span>${f.speaker}</span>
+        ${f.isLLM?'<span class="badge" style="background:var(--violet)">LLM</span>':''}
+        <span class="spacer"></span>
+        ${f.turn>0?`<span style="color:var(--muted);font-size:10px">T${f.turn}</span>`:''}
+      </div>
+      <div>${f.isTalk ? `“${f.text}”` : f.text}</div>
+      ${f.thought ? `<button class="thought-btn" onclick="this.nextElementSibling.classList.toggle('open')">🧠 ${t('查看 Agent 思考','View Reasoning')}</button><div class="thought-box">${f.thought}</div>` : ''}
+    </div>`).join('');
+
+  drawBoard();
+}
+
+function drawBoard() {
+  const canvas = document.getElementById('boardCanvas');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(320, rect.width * dpr);
+  canvas.height = Math.max(320, rect.height * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width, H = rect.height;
+  const cx = W/2, cy = H/2;
+  const R = Math.max(24, (Math.min(W,H) * 0.45) / 5.15);
+  geoCache = { cx, cy, R };
+  const toXY = (nx, ny) => [cx + nx*R, cy + ny*R];
+
+  // Subtle nautical rings
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  [0.32,0.44,0.56].forEach(f => {
+    ctx.beginPath(); ctx.arc(cx, cy, Math.min(W,H)*f, 0, Math.PI*2); ctx.stroke();
+  });
+
+  // Harbors
+  G.board.harbors.forEach(hb => {
+    const v1 = G.board.vertices[hb.v1], v2 = G.board.vertices[hb.v2];
+    const [x1,y1] = toXY(v1.x,v1.y), [x2,y2] = toXY(v2.x,v2.y), [bx,by] = toXY(hb.bx,hb.by);
+    ctx.strokeStyle = 'rgba(204,155,92,0.85)'; ctx.lineWidth = 2.5; ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(bx,by); ctx.moveTo(x2,y2); ctx.lineTo(bx,by); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#f6efe0'; ctx.strokeStyle = '#734a26'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(bx, by, R*0.33, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2a1d12'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.max(9, R*0.21)}px sans-serif`;
+    ctx.fillText(hb.type==='3:1' ? '⚓3:1' : `${RES_META[hb.type].emoji}2:1`, bx, by);
+  });
+
+  const rolled = G.lastDice ? G.lastDice[0]+G.lastDice[1] : null;
+  // Hexes
+  G.board.hexes.forEach(h => {
+    const [hx, hy] = toXY(h.cx, h.cy);
+    ctx.beginPath();
+    for (let i=0;i<6;i++) {
+      const a = i*Math.PI/3 - Math.PI/2;
+      const px = hx + Math.cos(a)*R, py = hy + Math.sin(a)*R;
+      if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(hx-R, hy-R, hx+R, hy+R);
+    grad.addColorStop(0, TERRAIN_COLORS[h.terrain][0]);
+    grad.addColorStop(1, TERRAIN_COLORS[h.terrain][1]);
+    ctx.fillStyle = grad; ctx.fill();
+    const glow = rolled && h.num === rolled && h.id !== G.robberHex;
+    ctx.strokeStyle = glow ? '#f2ba38' : '#472b16';
+    ctx.lineWidth = glow ? 3.5 : 2.2;
+    ctx.stroke();
+
+    // Terrain icon hint
+    const icons = {forest:'🌲',hills:'🧱',pasture:'🐑',fields:'🌾',mountains:'⛰️',desert:'🏜️'};
+    ctx.font = `${Math.max(12, R*0.34)}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.globalAlpha = 0.55;
+    ctx.fillText(icons[h.terrain], hx, hy - R*0.42);
+    ctx.globalAlpha = 1;
+
+    // Number chit
+    if (h.num) {
+      const cyOff = h.id === G.robberHex ? R*0.26 : R*0.08;
+      ctx.fillStyle = '#f6efe0'; ctx.strokeStyle = '#734a26'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(hx, hy+cyOff, R*0.32, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = (h.num===6||h.num===8) ? '#c73f35' : '#2a1d12';
+      ctx.font = `900 ${Math.max(12, R*0.32)}px Georgia, serif`;
+      ctx.fillText(String(h.num), hx, hy+cyOff - R*0.04);
+      const pips = PIPS[h.num]||0;
+      for (let k=0;k<pips;k++) {
+        ctx.beginPath();
+        ctx.arc(hx + (k-(pips-1)/2)*4.5, hy+cyOff + R*0.18, 1.7, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+    if (h.id === G.robberHex) {
+      ctx.fillStyle = '#222'; ctx.strokeStyle = '#c73f35'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(hx, hy - R*0.12, R*0.22, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `${Math.max(11,R*0.28)}px sans-serif`;
+      ctx.fillText('🏴‍☠️', hx, hy - R*0.12);
+    }
+  });
+
+  // Roads
+  Object.entries(G.roads).forEach(([eid, pid]) => {
+    const e = G.board.edges[eid];
+    const [x1,y1] = toXY(G.board.vertices[e.v1].x, G.board.vertices[e.v1].y);
+    const [x2,y2] = toXY(G.board.vertices[e.v2].x, G.board.vertices[e.v2].y);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = Math.max(7, R*0.19);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    ctx.strokeStyle = G.players[pid].color; ctx.lineWidth = Math.max(4.5, R*0.13);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  });
+
+  // Highlight legal edges
+  const hlEdges = getHighlightedEdges();
+  hlEdges.forEach(eid => {
+    const e = G.board.edges[eid];
+    const [x1,y1] = toXY(G.board.vertices[e.v1].x, G.board.vertices[e.v1].y);
+    const [x2,y2] = toXY(G.board.vertices[e.v2].x, G.board.vertices[e.v2].y);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(242,186,56,0.92)'; ctx.lineWidth = Math.max(8, R*0.21);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  });
+
+  // Buildings
+  Object.entries(G.buildings).forEach(([vid, b]) => {
+    const v = G.board.vertices[vid];
+    const [vx, vy] = toXY(v.x, v.y);
+    const sz = Math.max(10, R*0.24);
+    ctx.fillStyle = G.players[b.pid].color;
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    if (b.kind === 'settlement') {
+      ctx.beginPath();
+      ctx.moveTo(vx, vy-sz); ctx.lineTo(vx+sz, vy-sz*0.1); ctx.lineTo(vx+sz*0.75, vy-sz*0.1);
+      ctx.lineTo(vx+sz*0.75, vy+sz*0.85); ctx.lineTo(vx-sz*0.75, vy+sz*0.85);
+      ctx.lineTo(vx-sz*0.75, vy-sz*0.1); ctx.lineTo(vx-sz, vy-sz*0.1); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.rect(vx-sz*1.05, vy-sz*0.95, sz*2.1, sz*1.9);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f2ba38';
+      ctx.beginPath(); ctx.arc(vx, vy, sz*0.38, 0, Math.PI*2); ctx.fill();
+    }
+  });
+
+  // Highlight legal vertices
+  getHighlightedVerts().forEach(vid => {
+    const v = G.board.vertices[vid];
+    const [vx, vy] = toXY(v.x, v.y);
+    ctx.fillStyle = 'rgba(242,186,56,0.34)';
+    ctx.beginPath(); ctx.arc(vx, vy, Math.max(14, R*0.30), 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f2ba38'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(vx, vy, Math.max(7, R*0.15), 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  });
+}
+
+function getHighlightedVerts() {
+  const p = G.players[G.cur];
+  if (p.isAI) return [];
+  if (G.phase === 'setupSettlement') return legalSetupVerts();
+  if (G.phase === 'main' && G.buildMode === 'settlement') return legalSetts(p.id);
+  if (G.phase === 'main' && G.buildMode === 'city') return legalCities(p.id);
+  return [];
+}
+function getHighlightedEdges() {
+  const p = G.players[G.cur];
+  if (p.isAI) return [];
+  if (G.phase === 'setupRoad') return legalSetupEdges(G.anchorV);
+  if (G.phase === 'main' && G.buildMode === 'road') return legalRoads(p.id);
+  return [];
+}
+
+document.getElementById('boardCanvas').addEventListener('click', ev => {
+  const p = G.players[G.cur];
+  if (p.isAI) return;
+  const rect = ev.target.getBoundingClientRect();
+  const mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+  const {cx, cy, R} = geoCache;
+  const toXY = (nx, ny) => [cx + nx*R, cy + ny*R];
+
+  // Check vertices first
+  const verts = getHighlightedVerts();
+  for (const vid of verts) {
+    const [vx, vy] = toXY(G.board.vertices[vid].x, G.board.vertices[vid].y);
+    if (Math.hypot(mx-vx, my-vy) <= Math.max(18, R*0.38)) {
+      if (G.phase === 'setupSettlement') { placeSetupSett(vid); return; }
+      if (G.buildMode === 'settlement') {
+        spend(p, COSTS.settlement); G.buildings[vid]={pid:p.id,kind:'settlement'}; p.sett++; G.buildMode=null; recalcLongest();
+        addFeed(p.id, p.name, p.color, t('建造了新据点 (+1 VP)！','Built a new Outpost (+1 VP)!'), false, null);
+        checkWin(); renderAll(); return;
+      }
+      if (G.buildMode === 'city') {
+        spend(p, COSTS.city); G.buildings[vid].kind='city'; p.sett--; p.city++; G.buildMode=null;
+        addFeed(p.id, p.name, p.color, t('将据点升级为城堡 (+1 VP，产出翻倍)！','Upgraded Outpost to Citadel (+1 VP, 2x yield)!'), false, null);
+        checkWin(); renderAll(); return;
+      }
+    }
+  }
+
+  // Check edges
+  const edges = getHighlightedEdges();
+  for (const eid of edges) {
+    const e = G.board.edges[eid];
+    const [x1,y1] = toXY(G.board.vertices[e.v1].x, G.board.vertices[e.v1].y);
+    const [x2,y2] = toXY(G.board.vertices[e.v2].x, G.board.vertices[e.v2].y);
+    const ex = (x1+x2)/2, ey = (y1+y2)/2;
+    if (Math.hypot(mx-ex, my-ey) <= Math.max(18, R*0.36)) {
+      if (G.phase === 'setupRoad') { placeSetupRoad(eid); return; }
+      if (G.buildMode === 'road') {
+        spend(p, COSTS.road); G.roads[eid]=p.id; p.road++; G.buildMode=null; recalcLongest();
+        addFeed(p.id, p.name, p.color, t(`修建了 1 条道路（最长 ${p.longest}）。`,`Built a road (longest ${p.longest}).`), false, null);
+        checkWin(); renderAll(); return;
+      }
+    }
+  }
+
+  // Check robber hex
+  if (G.phase === 'movingRobber') {
+    for (const h of G.board.hexes) {
+      if (h.id === G.robberHex) continue;
+      const [hx, hy] = toXY(h.cx, h.cy);
+      if (Math.hypot(mx-hx, my-hy) <= R*0.85) { moveRobber(h.id); return; }
+    }
+  }
+});
+
+window.addEventListener('resize', () => { if (G) drawBoard(); });
+resetGame(false);
+</script>
+</body>
+</html>
