@@ -124,7 +124,7 @@ public enum LLMAgentClient {
         offer: TradeOffer
     ) async throws -> AgentTradeReply {
         let responder = engine.players[responderId]
-        guard responder.canAfford(offer.requesting) else {
+        if !offer.requesting.isEmpty && !responder.canAfford(offer.requesting) {
             return LocalStrategyAgent.evaluateTradeOffer(engine: engine, responderId: responderId, offer: offer)
         }
 
@@ -142,6 +142,16 @@ public enum LLMAgentClient {
             ? responder.persona.defaultLLMSystemPrompt
             : config.customPrompt
 
+        let openInstruction: String
+        switch offer.mode {
+        case .fixed:
+            openInstruction = "Should you accept, decline, or counter?"
+        case .openRequest:
+            openInstruction = "THIS IS AN OPEN-ENDED REQUEST: the proposer left what they will give UNSPECIFIED and wants YOU to name your price! Use decision \"counter\" with counterOffer (containing what they requested that you own) and counterRequest (what you want in return), or \"decline\"."
+        case .openOffer:
+            openInstruction = "THIS IS AN OPEN-ENDED OFFER: the proposer left what they want UNSPECIFIED and invites YOU to make a bid! Use decision \"counter\" with counterOffer (what YOU will give from your hand) and counterRequest (what they offered), or \"decline\"."
+        }
+
         let systemPrompt = """
         \(personaPrompt)
         You are negotiating a resource trade in IsleCraft.
@@ -153,15 +163,17 @@ public enum LLMAgentClient {
 
         let proposer = engine.players[offer.fromPlayerId]
         let stateSummary = buildCompactStateSummary(engine: engine, playerId: responderId)
+        let offerText = offer.offering.isEmpty ? "(UNSPECIFIED — name your price!)" : engine.formatResourceBundle(offer.offering)
+        let reqText = offer.requesting.isEmpty ? "(UNSPECIFIED — make your bid!)" : engine.formatResourceBundle(offer.requesting)
         let userPrompt = """
         \(stateSummary)
 
-        Incoming Trade Offer from \(proposer.name) (\(engine.visibleVP(for: proposer.id)) visible VP):
-        - They OFFER to give you: \(engine.formatResourceBundle(offer.offering))
-        - They REQUEST from you: \(engine.formatResourceBundle(offer.requesting))
+        Incoming Trade Inquiry from \(proposer.name) (\(engine.visibleVP(for: proposer.id)) visible VP, \(proposer.totalResourceCount) cards in hand):
+        - They OFFER to give you: \(offerText)
+        - They REQUEST from you: \(reqText)
         - Their message to you: "\(offer.message.isEmpty ? "(no note)" : offer.message)"
 
-        Should you accept, decline, or counter?
+        \(openInstruction)
         """
 
         let rawText = try await completeJSON(
@@ -174,13 +186,13 @@ public enum LLMAgentClient {
         let normalized = payload.decision.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 
         let finalDecision: AgentResponseDecision
-        if normalized == "accept" {
+        if normalized == "accept" && offer.mode == .fixed {
             finalDecision = .accept
         } else if normalized == "counter",
                   let cOff = parseResourceDict(payload.counterOffer),
                   let cReq = parseResourceDict(payload.counterRequest),
                   !cOff.isEmpty, !cReq.isEmpty,
-                  responder.canAfford(cOff), proposer.canAfford(cReq) {
+                  responder.canAfford(cOff) {
             finalDecision = .counter(offering: cOff, requesting: cReq)
         } else {
             finalDecision = .decline

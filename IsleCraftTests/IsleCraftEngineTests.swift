@@ -258,4 +258,46 @@ final class IsleCraftEngineTests: XCTestCase {
             XCTAssertEqual(engine.roads.count, seatCount * 2)
         }
     }
+
+    // MARK: - 7. Open-Ended Trade Bidding (.openRequest & .openOffer)
+
+    func testOpenEndedTradeBidding() {
+        let settings = MatchSettings(seats: SeatConfiguration.defaultSeats(lang: .en))
+        let engine = GameEngine(settings: settings, seed: 88, language: .en)
+        engine.soundEnabled = false
+
+        while engine.isInSetup {
+            let dec = LocalStrategyAgent.decideNextAction(engine: engine, playerId: engine.currentPlayerIndex, allowPlayerTradeProposal: false)
+            switch dec.action {
+            case .placeSetupSettlement(let v): _ = engine.placeSetupSettlement(vertexId: v)
+            case .placeSetupRoad(let e): _ = engine.placeSetupRoad(edgeId: e)
+            default: break
+            }
+        }
+        _ = engine.rollDice(forcedRoll: (3, 3))
+
+        // Verify TradeOffer.isValid & mode for open-ended inquiries
+        let openReq = TradeOffer(fromPlayerId: 0, targetPlayerId: nil, offering: [:], requesting: [.wood: 1])
+        XCTAssertTrue(openReq.isValid)
+        XCTAssertEqual(openReq.mode, .openRequest)
+
+        let openOff = TradeOffer(fromPlayerId: 0, targetPlayerId: nil, offering: [.grain: 1], requesting: [:])
+        XCTAssertTrue(openOff.isValid)
+        XCTAssertEqual(openOff.mode, .openOffer)
+
+        // Ensure AI responder produces a valid concrete .counter bid when it holds requested resource
+        for aiId in 1..<engine.players.count {
+            if let heldRes = ResourceType.allCases.first(where: { engine.players[aiId].count(of: $0) > 0 }) {
+                let inquiry = TradeOffer(fromPlayerId: 0, targetPlayerId: aiId, offering: [:], requesting: [heldRes: 1])
+                let reply = LocalStrategyAgent.evaluateTradeOffer(engine: engine, responderId: aiId, offer: inquiry)
+                if case .counter(let agentGives, let agentWants) = reply.decision {
+                    XCTAssertEqual(agentGives[heldRes], 1)
+                    XCTAssertFalse(agentWants.isEmpty)
+                } else {
+                    XCTFail("AI holding \(heldRes) should propose a concrete deal on openRequest")
+                }
+                break
+            }
+        }
+    }
 }

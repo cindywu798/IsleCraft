@@ -238,34 +238,104 @@ public struct TradeDiplomacySheet: View {
     }
 
     private var agentNegotiationTab: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+        let cleanOffer = offering.filter { $0.value > 0 }
+        let cleanReq = requesting.filter { $0.value > 0 }
+        let hasOffer = !cleanOffer.isEmpty
+        let hasReq = !cleanReq.isEmpty
+        let offerValid = hasOffer || hasReq
+
+        let modeBanner: String
+        let submitTitle: String
+        if hasReq && !hasOffer {
+            modeBanner = lang.t(
+                "📢 开放式求购：你只指定了想要的资源，AI Agent 们会各自开价供你挑选！",
+                "📢 Open Request: You only specified what you want — AI Agents will each propose their price!"
+            )
+            submitTitle = lang.t("📢 发起开放求购（让 AI 各自报价）", "📢 Ask AI Agents to Propose Deals")
+        } else if hasOffer && !hasReq {
+            modeBanner = lang.t(
+                "📢 开放式出售：你只指定了愿意给出的资源，AI Agent 们会主动出价交换！",
+                "📢 Open Offer: You only specified what you're offering — AI Agents will bid for it!"
+            )
+            submitTitle = lang.t("📢 发起开放出售（让 AI 各自出价）", "📢 Invite AI Bids for Your Cards")
+        } else if hasOffer && hasReq {
+            modeBanner = lang.t(
+                "🤝 定向报价：双方资源均已指定；清空任意一侧即可切换为「开放式询价」。",
+                "🤝 Direct Offer: Both sides specified. Clear either side for an Open-Ended Inquiry!"
+            )
+            submitTitle = lang.t("📨 发送交易提议", "📨 Send Trade Offer")
+        } else {
+            modeBanner = lang.t(
+                "💡 提示：只需填写「你希望换取」或「你愿意给出」其中一侧，即可发起开放式询价，让 AI 主动报价！",
+                "💡 Tip: Fill just ONE side (what you want OR what you offer) for an open-ended trade so AI Agents propose the other side!"
+            )
+            submitTitle = lang.t("请选择至少 1 项资源", "Select at least 1 resource")
+        }
+
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                // Current hand inventory summary right inside trade sheet
+                HStack(spacing: 6) {
+                    Text(lang.t("📦 当前持有：", "📦 Your Hand:"))
+                        .font(.caption.weight(.bold))
+                        .foregroundColor(IsleTheme.inkDark)
+                    ForEach(ResourceType.allCases) { r in
+                        let c = player.count(of: r)
+                        Text("\(r.emoji)\(c)")
+                            .font(.caption.weight(.heavy))
+                            .monospacedDigit()
+                            .foregroundColor(c > 0 ? .white : IsleTheme.inkMuted)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(c > 0 ? r.cardColor : IsleTheme.parchmentWarm))
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 10).fill(IsleTheme.parchment))
+
                 // Target selector
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(lang.t("谈判对象", "Negotiate With"))
+                    Text(lang.t("谈判对象（附带对手当前手牌数）", "Negotiate With (showing opponent card counts)"))
                         .font(.caption.weight(.bold))
                         .foregroundColor(.secondary)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             targetChip(id: nil, label: lang.t("🌐 全体 AI Agent", "🌐 All AI Agents"))
                             ForEach(engine.players.filter { $0.id != player.id && $0.isAI }) { opp in
-                                targetChip(id: opp.id, label: "\(opp.persona.avatar) \(opp.name)")
+                                targetChip(id: opp.id, label: "\(opp.persona.avatar) \(opp.name) (🃏\(opp.totalResourceCount))")
                             }
                         }
                     }
                 }
 
-                // Offer & Request resource pickers
+                // Live Open-Ended Mode Banner
+                Text(modeBanner)
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(IsleTheme.inkDark)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill((!hasOffer || !hasReq) && offerValid ? IsleTheme.goldAccent.opacity(0.22) : IsleTheme.parchmentWarm.opacity(0.6))
+                    )
+
+                // Offer & Request resource pickers (either side may be left empty!)
                 HStack(alignment: .top, spacing: 14) {
                     resourceBundleEditor(
-                        title: lang.t("你愿意给出", "You Offer"),
+                        title: lang.t("你愿意给出（可留空让对方报价）", "You Offer (optional)"),
                         bundle: $offering,
-                        maxLimit: { player.count(of: $0) }
+                        maxLimit: { player.count(of: $0) },
+                        showOwnedCounts: true,
+                        onClear: { offering = [:] }
                     )
                     resourceBundleEditor(
-                        title: lang.t("你希望换取", "You Request"),
+                        title: lang.t("你希望换取（可留空让对方出价）", "You Request (optional)"),
                         bundle: $requesting,
-                        maxLimit: { _ in 4 }
+                        maxLimit: { _ in 4 },
+                        showOwnedCounts: false,
+                        onClear: { requesting = [:] }
                     )
                 }
 
@@ -275,14 +345,13 @@ public struct TradeDiplomacySheet: View {
                         .font(.caption.weight(.semibold))
                         .foregroundColor(.secondary)
                     TextField(
-                        lang.t("例如：换我 1 块矿石吧，下回合海盗绝对不放你家！", "e.g., Give me 1 Ore and I promise not to put the Bandit on you!"),
+                        lang.t("例如：谁有矿石？开个价吧，好商量！", "e.g., Who has Ore? Name your price!"),
                         text: $diplomacyPitch
                     )
                     .textFieldStyle(.roundedBorder)
                 }
 
-                // Send Proposal Button
-                let offerValid = !offering.filter { $0.value > 0 }.isEmpty && !requesting.filter { $0.value > 0 }.isEmpty
+                // Send Proposal / Open Inquiry Button
                 Button {
                     let offer = TradeOffer(
                         fromPlayerId: player.id,
@@ -297,21 +366,24 @@ public struct TradeDiplomacySheet: View {
                         if orchestrator.isEvaluatingTrade {
                             ProgressView().tint(.white)
                         } else {
-                            Image(systemName: "paperplane.fill")
+                            Image(systemName: (hasOffer && hasReq) ? "paperplane.fill" : "megaphone.fill")
                         }
                         Text(orchestrator.isEvaluatingTrade
-                             ? lang.t("等待 AI Agent 评估报价...", "Waiting for AI Agents...")
-                             : lang.t("发送交易提议", "Send Trade Offer"))
+                             ? lang.t("等待 AI Agent 思考报价...", "Waiting for AI Agent bids...")
+                             : submitTitle)
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(OakButtonStyle(tint: IsleTheme.emeraldAccent, isDisabled: !offerValid || orchestrator.isEvaluatingTrade))
+                .buttonStyle(OakButtonStyle(
+                    tint: (hasOffer && hasReq) ? IsleTheme.emeraldAccent : IsleTheme.oakMid,
+                    isDisabled: !offerValid || orchestrator.isEvaluatingTrade
+                ))
                 .disabled(!offerValid || orchestrator.isEvaluatingTrade)
 
-                // Live Agent Replies
+                // Live Agent Replies & Competing Bids
                 if !engine.pendingTradeReplies.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(lang.t("AI Agent 回复", "Agent Responses"))
+                        Text(lang.t("AI Agent 报价与回复", "AI Agent Bids & Responses"))
                             .font(.subheadline.weight(.bold))
 
                         ForEach(engine.pendingTradeReplies) { reply in
@@ -342,19 +414,40 @@ public struct TradeDiplomacySheet: View {
     private func resourceBundleEditor(
         title: String,
         bundle: Binding<[ResourceType: Int]>,
-        maxLimit: @escaping (ResourceType) -> Int
+        maxLimit: @escaping (ResourceType) -> Int,
+        showOwnedCounts: Bool,
+        onClear: @escaping () -> Void
     ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.subheadline.weight(.bold))
-                .foregroundColor(IsleTheme.inkDark)
+        let isEmpty = bundle.wrappedValue.values.reduce(0, +) == 0
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title)
+                    .font(.caption.weight(.bold))
+                    .foregroundColor(IsleTheme.inkDark)
+                    .lineLimit(2)
+                Spacer()
+                if !isEmpty {
+                    Button(lang.t("清空", "Clear"), action: onClear)
+                        .font(.caption2.weight(.semibold))
+                        .foregroundColor(IsleTheme.crimsonAccent)
+                }
+            }
 
             ForEach(ResourceType.allCases) { res in
                 let cur = bundle.wrappedValue[res] ?? 0
                 let cap = maxLimit(res)
                 HStack {
                     Text("\(res.emoji) \(res.name(lang))")
-                        .font(.caption.weight(.medium))
+                        .font(.caption.weight(.bold))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(res.cardColor))
+                    if showOwnedCounts {
+                        Text("(\(player.count(of: res)))")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundColor(IsleTheme.inkMuted)
+                    }
                     Spacer()
                     Button {
                         if cur > 0 { bundle.wrappedValue[res] = cur - 1 }
@@ -388,10 +481,15 @@ public struct TradeDiplomacySheet: View {
 
     private func agentReplyCard(_ reply: AgentTradeReply) -> some View {
         let agent = engine.players[reply.responderId]
+        let isOpenMode = (engine.activeTradeOffer?.mode != .fixed)
+
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("\(agent.persona.avatar) \(agent.name)")
                     .font(.subheadline.weight(.bold))
+                Text("🃏\(agent.totalResourceCount)")
+                    .font(.caption2.weight(.bold))
+                    .foregroundColor(IsleTheme.inkMuted)
                 if reply.usedLLM {
                     Text("LLM")
                         .font(.caption2.weight(.bold))
@@ -401,7 +499,7 @@ public struct TradeDiplomacySheet: View {
                         .background(Capsule().fill(IsleTheme.llmViolet))
                 }
                 Spacer()
-                decisionTag(reply.decision)
+                decisionTag(reply.decision, isOpenMode: isOpenMode)
             }
 
             if !reply.dialogue.isEmpty {
@@ -434,10 +532,14 @@ public struct TradeDiplomacySheet: View {
                 }
 
             case .counter(let agentGives, let agentWants):
+                let iCanAfford = player.canAfford(agentWants)
+                let agentCanAfford = agent.canAfford(agentGives)
+                let dealReady = iCanAfford && agentCanAfford
+
                 VStack(alignment: .leading, spacing: 6) {
                     Text(lang.t(
-                        "反提案：你给 \(engine.formatResourceBundle(agentWants)) ⇄ 换 \(engine.formatResourceBundle(agentGives))",
-                        "Counter: You give \(engine.formatResourceBundle(agentWants)) ⇄ Get \(engine.formatResourceBundle(agentGives))"
+                        "\(isOpenMode ? "Agent 报价" : "反提案")：你给 \(engine.formatResourceBundle(agentWants)) ⇄ 获得 \(engine.formatResourceBundle(agentGives))",
+                        "\(isOpenMode ? "Agent Bid" : "Counter"): You give \(engine.formatResourceBundle(agentWants)) ⇄ Get \(engine.formatResourceBundle(agentGives))"
                     ))
                     .font(.caption.weight(.bold))
                     .foregroundColor(IsleTheme.oakMid)
@@ -454,10 +556,16 @@ public struct TradeDiplomacySheet: View {
                             dismiss()
                         }
                     } label: {
-                        Text(lang.t("接受反提案并成交", "Accept Counter-Offer"))
+                        Text(dealReady
+                             ? lang.t("接受 \(agent.name) 的报价并成交", "Accept \(agent.name)'s Deal")
+                             : lang.t("你的手牌不足（需要 \(engine.formatResourceBundle(agentWants))）", "Need \(engine.formatResourceBundle(agentWants))"))
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(OakButtonStyle(tint: IsleTheme.goldAccent, textColor: IsleTheme.inkDark))
+                    .buttonStyle(OakButtonStyle(
+                        tint: dealReady ? IsleTheme.emeraldAccent : IsleTheme.oakMid,
+                        isDisabled: !dealReady
+                    ))
+                    .disabled(!dealReady)
                 }
 
             case .decline:
@@ -469,14 +577,14 @@ public struct TradeDiplomacySheet: View {
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(IsleTheme.parchmentEdge, lineWidth: 1))
     }
 
-    private func decisionTag(_ decision: AgentResponseDecision) -> some View {
+    private func decisionTag(_ decision: AgentResponseDecision, isOpenMode: Bool) -> some View {
         switch decision {
         case .accept:
             return Text(lang.t("同意成交", "Accepts"))
                 .font(.caption.weight(.bold))
                 .foregroundColor(IsleTheme.emeraldAccent)
         case .counter:
-            return Text(lang.t("提出反报价", "Counter-Offer"))
+            return Text(isOpenMode ? lang.t("主动报价", "Proposes Deal") : lang.t("提出反报价", "Counter-Offer"))
                 .font(.caption.weight(.bold))
                 .foregroundColor(IsleTheme.goldAccent)
         case .decline:

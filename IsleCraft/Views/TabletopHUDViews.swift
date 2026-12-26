@@ -225,23 +225,36 @@ public struct BottomHandActionDock: View {
 
             VStack(spacing: 10) {
                 HStack(spacing: 10) {
-                    // Hand Owner Badge + Vivid Color-Coded Resource Cards
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
+                    // Clear Inventory Owner & Total Count Panel + 5 Large Color-Coded Resource Cards
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 5) {
                                 Circle()
                                     .fill(player.color.color)
-                                    .frame(width: 10, height: 10)
-                                Text(player.name)
-                                    .font(.system(.caption, design: .serif).weight(.bold))
+                                    .frame(width: 11, height: 11)
+                                Text(lang.t("我的材料", "My Resources"))
+                                    .font(.system(.caption, design: .serif).weight(.heavy))
                                     .foregroundColor(IsleTheme.inkDark)
                                     .lineLimit(1)
                             }
-                            Text(lang.t("手牌 \(player.totalResourceCount) 张", "\(player.totalResourceCount) cards"))
-                                .font(.caption2)
-                                .foregroundColor(player.totalResourceCount > 7 ? IsleTheme.crimsonAccent : IsleTheme.inkMuted)
+                            HStack(spacing: 4) {
+                                Text("🃏 \(player.totalResourceCount) \(lang.t("张", "cards"))")
+                                    .font(.system(.caption, design: .rounded).weight(.black))
+                                    .monospacedDigit()
+                                    .foregroundColor(player.totalResourceCount > 7 ? .white : IsleTheme.inkDark)
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 2.5)
+                                    .background(
+                                        Capsule().fill(player.totalResourceCount > 7 ? IsleTheme.crimsonAccent : IsleTheme.parchmentWarm)
+                                    )
+                            }
+                            if player.totalResourceCount > 7 {
+                                Text(lang.t("⚠️ 7点须弃半", "⚠️ >7 Bandit"))
+                                    .font(.system(size: 9.5, weight: .bold))
+                                    .foregroundColor(IsleTheme.crimsonAccent)
+                            }
                         }
-                        .frame(width: 82, alignment: .leading)
+                        .frame(width: 88, alignment: .leading)
 
                         HStack(spacing: 8) {
                             ForEach(ResourceType.allCases) { res in
@@ -339,9 +352,9 @@ public struct BottomHandActionDock: View {
 
                             Button(action: onOpenTrade) {
                                 VStack(spacing: 2) {
-                                    Text("⚖️ \(lang.t("交易/谈判", "Trade & Agents"))")
+                                    Text("⚖️ \(lang.t("交易/询价", "Trade & Bids"))")
                                         .font(.caption.weight(.bold))
-                                    Text(lang.t("港口 / AI 砍价", "Harbor / Negotiate"))
+                                    Text(lang.t("开放询价 / 港口", "Open Bid / Harbor"))
                                         .font(.system(size: 10))
                                         .opacity(0.9)
                                 }
@@ -473,105 +486,181 @@ public struct BottomHandActionDock: View {
     }
 }
 
-// MARK: - Player Scoreboard Cards (Right Sidebar)
+// MARK: - Crystal-Clear Live VP Scoreboard & Opponent Card Counts (Right Sidebar)
 
 public struct PlayersScoreboardView: View {
     @ObservedObject public var engine: GameEngine
 
+    private var highestVisibleVP: Int {
+        engine.players.map { engine.visibleVP(for: $0.id) }.max() ?? 0
+    }
+
     public var body: some View {
-        VStack(spacing: 8) {
+        let lang = engine.language
+        let topVP = highestVisibleVP
+
+        VStack(alignment: .leading, spacing: 8) {
+            // Clear Scoreboard Header
+            HStack {
+                Label(
+                    lang.t("实时比分 & 手牌数", "Scoreboard & Cards"),
+                    systemImage: "trophy.fill"
+                )
+                .font(.system(.subheadline, design: .serif).weight(.heavy))
+                .foregroundColor(IsleTheme.inkDark)
+
+                Spacer()
+
+                Text(lang.t("目标 \(engine.targetVP) 分", "Goal: \(engine.targetVP) VP"))
+                    .font(.caption2.weight(.bold))
+                    .foregroundColor(IsleTheme.oakMid)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(IsleTheme.parchment))
+            }
+
             ForEach(engine.players) { player in
                 let isActive = (player.id == engine.currentPlayerIndex)
                 let isThinking = (engine.thinkingPlayerId == player.id)
                 let showFullVP = player.isHuman || engine.isGameOver
                 let vp = showFullVP ? engine.totalVP(for: player.id) : engine.visibleVP(for: player.id)
+                let isLeader = topVP > 0 && engine.visibleVP(for: player.id) == topVP
+                let isMatchPoint = vp >= engine.targetVP - 2
+                let handCount = player.totalResourceCount
+                let handRisk = handCount > 7
+                let progress = min(1.0, max(0.0, Double(vp) / Double(max(1, engine.targetVP))))
 
-                HStack(spacing: 10) {
-                    // Avatar & Color Ring
-                    ZStack {
-                        Circle()
-                            .fill(player.color.color)
-                            .frame(width: 36, height: 36)
-                            .overlay(Circle().strokeBorder(isActive ? IsleTheme.goldAccent : Color.white, lineWidth: isActive ? 2.5 : 1.5))
-                        Text(player.isHuman ? "👤" : player.persona.avatar)
-                            .font(.system(size: 16))
-                    }
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        // Avatar & Color Ring
+                        ZStack(alignment: .topLeading) {
+                            Circle()
+                                .fill(player.color.color)
+                                .frame(width: 34, height: 34)
+                                .overlay(Circle().strokeBorder(isActive ? IsleTheme.goldAccent : Color.white, lineWidth: isActive ? 2.5 : 1.5))
+                            Text(player.isHuman ? "👤" : player.persona.avatar)
+                                .font(.system(size: 15))
+                                .frame(width: 34, height: 34)
+                            if isLeader {
+                                Text("👑")
+                                    .font(.system(size: 11))
+                                    .offset(x: -4, y: -5)
+                            }
+                        }
 
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 5) {
-                            Text(player.name)
-                                .font(.system(.subheadline, design: .serif).weight(.bold))
-                                .foregroundColor(IsleTheme.inkDark)
-                                .lineLimit(1)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 4) {
+                                Text(player.name)
+                                    .font(.system(.subheadline, design: .serif).weight(.bold))
+                                    .foregroundColor(IsleTheme.inkDark)
+                                    .lineLimit(1)
 
-                            // Controller Badge
-                            Text(player.controller.badgeText)
-                                .font(.system(size: 9, weight: .heavy, design: .rounded))
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1.5)
-                                .background(
-                                    Capsule().fill(
-                                        player.controller == .llmAgent
-                                            ? IsleTheme.llmViolet
-                                            : (player.isHuman ? IsleTheme.emeraldAccent : IsleTheme.oakMid)
+                                Text(player.controller.badgeText)
+                                    .font(.system(size: 8.5, weight: .heavy, design: .rounded))
+                                    .foregroundColor(.white)
+                                    .padding(.horizontal, 4.5)
+                                    .padding(.vertical, 1)
+                                    .background(
+                                        Capsule().fill(
+                                            player.controller == .llmAgent
+                                                ? IsleTheme.llmViolet
+                                                : (player.isHuman ? IsleTheme.emeraldAccent : IsleTheme.oakMid)
+                                        )
                                     )
-                                )
 
-                            if isThinking {
-                                ProgressView()
-                                    .scaleEffect(0.6)
+                                if isThinking {
+                                    ProgressView().scaleEffect(0.55)
+                                }
                             }
-                        }
 
-                        // Compact stats line
-                        HStack(spacing: 8) {
-                            Text("🃏 \(player.totalResourceCount)")
-                            Text("📜 \(player.unplayedDevCards.count)")
-                            Text("🛤️ \(player.longestRoadLength)")
-                            Text("🛡️ \(player.knightsPlayed)")
-                            if engine.longestRoadHolderId == player.id {
-                                Text("👑🛤️")
+                            // Crisp secondary stats (buildings, road, knights, dev cards)
+                            HStack(spacing: 6) {
+                                Text("🏠\(player.settlementsBuilt)")
+                                Text("🏰\(player.citiesBuilt)")
+                                Text("🛤️\(player.longestRoadLength)\(engine.longestRoadHolderId == player.id ? "👑" : "")")
+                                Text("🛡️\(player.knightsPlayed)\(engine.largestArmyHolderId == player.id ? "👑" : "")")
+                                if player.unplayedDevCards.count > 0 {
+                                    Text("📜\(player.unplayedDevCards.count)")
+                                }
                             }
-                            if engine.largestArmyHolderId == player.id {
-                                Text("👑🛡️")
-                            }
-                        }
-                        .font(.system(size: 11, weight: .medium, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundColor(IsleTheme.inkMuted)
-                    }
-
-                    Spacer()
-
-                    // VP Medallion
-                    VStack(spacing: 0) {
-                        Text("\(vp)")
-                            .font(.system(.title3, design: .serif).weight(.black))
+                            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                             .monospacedDigit()
-                            .foregroundColor(isActive ? IsleTheme.crimsonAccent : IsleTheme.inkDark)
-                        Text("VP")
-                            .font(.system(size: 9, weight: .bold))
                             .foregroundColor(IsleTheme.inkMuted)
+                        }
+
+                        Spacer(minLength: 4)
+
+                        // PROMINENT Opponent / Player Resource Card Count Pill
+                        VStack(spacing: 0) {
+                            HStack(spacing: 2) {
+                                Text("🃏")
+                                    .font(.system(size: 11))
+                                Text("\(handCount)")
+                                    .font(.system(size: 15, weight: .black, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundColor(handRisk ? .white : IsleTheme.inkDark)
+                            }
+                            Text(handRisk ? lang.t("超7张!", ">7!") : lang.t("张牌", "cards"))
+                                .font(.system(size: 8.5, weight: .bold))
+                                .foregroundColor(handRisk ? Color.white.opacity(0.92) : IsleTheme.inkMuted)
+                        }
+                        .frame(width: 46, height: 38)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(handRisk ? IsleTheme.crimsonAccent : IsleTheme.parchment)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .strokeBorder(handRisk ? Color.white.opacity(0.6) : IsleTheme.oakMid.opacity(0.55), lineWidth: 1.4)
+                                )
+                        )
+
+                        // PROMINENT Live VP Score Pill (e.g. 6/10 VP)
+                        VStack(spacing: 0) {
+                            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                                Text("\(vp)")
+                                    .font(.system(size: 18, weight: .black, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundColor(isMatchPoint ? .white : player.color.color)
+                                Text("/\(engine.targetVP)")
+                                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundColor(isMatchPoint ? Color.white.opacity(0.85) : IsleTheme.inkMuted)
+                            }
+                            Text(isMatchPoint ? lang.t("🔥赛点", "🔥WIN?") : "VP")
+                                .font(.system(size: 8.5, weight: .heavy))
+                                .foregroundColor(isMatchPoint ? IsleTheme.goldAccent : IsleTheme.inkMuted)
+                        }
+                        .frame(width: 54, height: 38)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(isMatchPoint ? IsleTheme.crimsonAccent : IsleTheme.parchment)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .strokeBorder(isActive ? player.color.color : IsleTheme.parchmentEdge, lineWidth: isActive ? 2 : 1.4)
+                                )
+                        )
                     }
-                    .frame(width: 40, height: 40)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(IsleTheme.parchment)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(isActive ? IsleTheme.goldAccent : IsleTheme.parchmentEdge, lineWidth: isActive ? 2 : 1)
-                            )
-                    )
+
+                    // Visual VP Score Progress Bar
+                    GeometryReader { barGeo in
+                        ZStack(alignment: .leading) {
+                            Capsule()
+                                .fill(IsleTheme.parchmentEdge.opacity(0.45))
+                            Capsule()
+                                .fill(player.color.color)
+                                .frame(width: max(6, barGeo.size.width * progress))
+                        }
+                    }
+                    .frame(height: 5)
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(isActive ? player.color.lightTint : IsleTheme.parchmentWarm.opacity(0.55))
+                        .fill(isActive ? player.color.lightTint : IsleTheme.parchmentWarm.opacity(0.58))
                         .overlay(
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(isActive ? player.color.color : IsleTheme.parchmentEdge.opacity(0.8), lineWidth: isActive ? 2 : 1)
+                                .strokeBorder(isActive ? player.color.color : IsleTheme.parchmentEdge.opacity(0.85), lineWidth: isActive ? 2 : 1)
                         )
                 )
             }

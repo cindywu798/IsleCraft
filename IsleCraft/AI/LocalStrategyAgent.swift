@@ -423,8 +423,121 @@ public enum LocalStrategyAgent {
         let responder = engine.players[responderId]
         let proposer = engine.players[offer.fromPlayerId]
         let lang = engine.language
+        let needs = resourceNeedWeights(engine: engine, playerId: responderId)
+        let proposerVP = engine.visibleVP(for: proposer.id)
+        let leaderPenalty: Double = proposerVP >= engine.targetVP - 2 ? 1.45 : (proposerVP >= engine.targetVP - 3 ? 0.55 : 0.0)
 
-        // Cannot afford what proposer is requesting
+        // Open-Ended Case A: Proposer specifies only what they WANT; AI proposes what it wants in exchange!
+        if offer.mode == .openRequest {
+            guard responder.canAfford(offer.requesting) else {
+                return AgentTradeReply(
+                    responderId: responderId,
+                    decision: .decline,
+                    dialogue: lang.t("我手头正好没有你要的这批货，爱莫能助。", "I don't have what you're looking for right now."),
+                    reasoning: lang.t("库存不足，无法提供对方求购的资源。", "Insufficient stock for open request."),
+                    usedLLM: false
+                )
+            }
+            let reqTotal = offer.requesting.values.reduce(0, +)
+            let giveValue = offer.requesting.reduce(0.0) { $0 + Double($1.value) * (needs[$1.key] ?? 1.0) }
+            // Hardliners or leader-caution ask for +1 extra card; diplomats offer fair 1:1!
+            let askExtra = (leaderPenalty >= 0.55 || responder.persona == .islandCorsair || giveValue >= Double(reqTotal) * 1.45) ? 1 : 0
+            let askCount = max(1, reqTotal + (responder.persona == .harborDiplomat ? 0 : askExtra))
+
+            // Pick resources this AI needs most (excluding what it's giving away), preferring affordable cards if available
+            let candidateRes = ResourceType.allCases
+                .filter { (offer.requesting[$0] ?? 0) == 0 }
+                .sorted { (needs[$0] ?? 0) > (needs[$1] ?? 0) }
+
+            var askedBundle: [ResourceType: Int] = [:]
+            var remaining = askCount
+            // First pick needed resources the proposer holds (so bids are realistic & immediately playable)
+            for res in candidateRes where remaining > 0 {
+                let proposerHas = proposer.count(of: res)
+                if proposerHas > 0 {
+                    let take = min(remaining, proposerHas)
+                    askedBundle[res, default: 0] += take
+                    remaining -= take
+                }
+            }
+            // If proposer has fewer cards than asked, still express what the AI genuinely wants
+            if remaining > 0, let topNeed = candidateRes.first {
+                askedBundle[topNeed, default: 0] += remaining
+            }
+
+            let giveStr = engine.formatResourceBundle(offer.requesting)
+            let askStr = engine.formatResourceBundle(askedBundle)
+            let talk: String
+            switch responder.persona {
+            case .harborDiplomat:
+                talk = lang.t("我有 \(giveStr)！你给我 \(askStr) 就成交，很公道吧？", "I have \(giveStr)! Give me \(askStr) and it's a deal!")
+            case .roadBaron:
+                talk = lang.t("想要 \(giveStr)？拿 \(askStr) 来换，助我早日修成最长商道！", "Want \(giveStr)? Trade me \(askStr) to fuel my road empire!")
+            case .islandCorsair:
+                talk = lang.t("哼，我这儿确实有 \(giveStr)，开价 \(askStr)，接不接？", "Heh, I've got \(giveStr) — my price is \(askStr). Take it or leave it!")
+            default:
+                talk = lang.t("我可以出 \(giveStr)，换你的 \(askStr)，意下如何？", "I can offer \(giveStr) in exchange for your \(askStr) — deal?")
+            }
+            return AgentTradeReply(
+                responderId: responderId,
+                decision: .counter(offering: offer.requesting, requesting: askedBundle),
+                dialogue: talk,
+                reasoning: lang.t(
+                    "响应开放求购：评估出货价值 \(String(format: "%.1f", giveValue))，主动报出急需资源 \(askStr)。",
+                    "Open-request bid: valued outgoing at \(String(format: "%.1f", giveValue)), bidding for needed \(askStr)."
+                ),
+                usedLLM: false
+            )
+        }
+
+        // Open-Ended Case B: Proposer specifies only what they OFFER; AI proposes what it will give in return!
+        if offer.mode == .openOffer {
+            let offTotal = offer.offering.values.reduce(0, +)
+            let gainValue = offer.offering.reduce(0.0) { $0 + Double($1.value) * (needs[$1.key] ?? 1.0) }
+            // Check what spare/lower-need cards responder has to pay
+            let payCandidates = ResourceType.allCases
+                .filter { (offer.offering[$0] ?? 0) == 0 && responder.count(of: $0) > 0 }
+                .sorted { (needs[$0] ?? 0) < (needs[$1] ?? 0) } // lowest need first
+
+            let payCount = max(1, min(offTotal, responder.persona == .harborDiplomat ? offTotal : max(1, offTotal - (leaderPenalty > 0.5 ? 1 : 0))))
+            var bidGiving: [ResourceType: Int] = [:]
+            var rem = payCount
+            for res in payCandidates where rem > 0 {
+                let avail = responder.count(of: res)
+                let give = min(rem, avail)
+                bidGiving[res, default: 0] += give
+                rem -= give
+            }
+
+            guard !bidGiving.isEmpty, gainValue >= 0.85 else {
+                return AgentTradeReply(
+                    responderId: responderId,
+                    decision: .decline,
+                    dialogue: lang.t("这批物资我现在不太缺（或没闲货可换），先观望一下。", "I don't really need those right now or have spare cards to bid."),
+                    reasoning: lang.t("对对方出售资源需求较低或无多余手牌出价。", "Low demand for offered resources or no spare cards."),
+                    usedLLM: false
+                )
+            }
+
+            let giveStr = engine.formatResourceBundle(bidGiving)
+            let wantStr = engine.formatResourceBundle(offer.offering)
+            let talk = lang.t(
+                "我正好收 \(wantStr)！我出 \(giveStr) 跟你换，成交吗？",
+                "I'll take your \(wantStr)! I bid \(giveStr) in return — deal?"
+            )
+            return AgentTradeReply(
+                responderId: responderId,
+                decision: .counter(offering: bidGiving, requesting: offer.offering),
+                dialogue: talk,
+                reasoning: lang.t(
+                    "响应开放出售：评估收货价值 \(String(format: "%.1f", gainValue))，用冗余资源 \(giveStr) 出价。",
+                    "Open-offer bid: valued incoming at \(String(format: "%.1f", gainValue)), bidding surplus \(giveStr)."
+                ),
+                usedLLM: false
+            )
+        }
+
+        // Fixed Trade: Cannot afford what proposer is requesting
         guard responder.canAfford(offer.requesting) else {
             return AgentTradeReply(
                 responderId: responderId,
@@ -435,13 +548,8 @@ public enum LocalStrategyAgent {
             )
         }
 
-        let needs = resourceNeedWeights(engine: engine, playerId: responderId)
         let gainValue = offer.offering.reduce(0.0) { $0 + Double($1.value) * (needs[$1.key] ?? 1.0) }
         let giveValue = offer.requesting.reduce(0.0) { $0 + Double($1.value) * (needs[$1.key] ?? 1.0) }
-
-        // Don't easily help someone about to win
-        let proposerVP = engine.visibleVP(for: proposer.id)
-        let leaderPenalty: Double = proposerVP >= engine.targetVP - 2 ? 1.45 : (proposerVP >= engine.targetVP - 3 ? 0.55 : 0.0)
 
         let generosity: Double
         switch responder.persona {

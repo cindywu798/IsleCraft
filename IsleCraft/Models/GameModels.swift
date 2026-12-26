@@ -746,8 +746,20 @@ public struct TradeOffer: Identifiable, Equatable, Sendable {
     }
 
     public var isValid: Bool {
-        !offering.isEmpty && !requesting.isEmpty
+        !offering.isEmpty || !requesting.isEmpty
     }
+
+    public var mode: TradeOfferMode {
+        if !offering.isEmpty && !requesting.isEmpty { return .fixed }
+        if !requesting.isEmpty { return .openRequest }
+        return .openOffer
+    }
+}
+
+public enum TradeOfferMode: Equatable, Sendable {
+    case fixed
+    case openRequest // Proposer states what they want; responder proposes what to take in exchange
+    case openOffer   // Proposer states what they offer; responder proposes what to give in return
 }
 
 public enum AgentResponseDecision: Equatable, Sendable {

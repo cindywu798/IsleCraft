@@ -151,19 +151,33 @@
   }
   .dock-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-  /* Vivid Color-Coded Handcrafted Resource Cards */
-  .res-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  /* Vivid Color-Coded Handcrafted Resource Cards (Huge Centered Count!) */
+  .inv-header {
+    display: flex; flex-direction: column; gap: 3px;
+    min-width: 86px; padding-right: 4px;
+  }
+  .inv-title { font-weight: 800; font-size: 12px; color: var(--ink); display: flex; align-items: center; gap: 4px; }
+  .inv-total-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px;
+    font-size: 12px; font-weight: 900;
+    background: var(--parchment-warm); color: var(--ink);
+    border: 1.4px solid var(--parchment-edge);
+    width: fit-content;
+  }
+  .inv-total-pill.risk { background: var(--crimson); color: #fff; border-color: #fff; }
+  .res-chips { display: flex; gap: 7px; flex-wrap: wrap; }
   .res-card {
     position: relative;
-    min-width: 72px;
-    padding: 7px 8px 6px;
+    min-width: 76px;
+    padding: 6px 8px 6px;
     border-radius: 12px;
     text-align: center;
     cursor: pointer;
     transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
-    border: 2px solid rgba(255,255,255,0.65);
+    border: 2px solid rgba(255,255,255,0.72);
     color: #fff;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.22);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.24);
   }
   .res-card:hover {
     transform: translateY(-4px) scale(1.05);
@@ -171,48 +185,27 @@
     border-color: #ffe28a;
   }
   .res-card.empty {
-    opacity: 0.44;
+    opacity: 0.42;
     filter: saturate(0.45);
     box-shadow: none;
   }
-  .res-card .icon-ring {
-    width: 32px; height: 32px;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.24);
-    margin: 0 auto 3px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 18px;
-  }
-  .res-card .lbl { font-size: 11px; font-weight: 800; letter-spacing: 0.2px; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
-  .res-card .count-pill {
-    position: absolute;
-    top: -7px; right: -6px;
-    min-width: 22px; height: 22px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background: var(--parchment);
-    color: var(--ink);
-    font-weight: 900;
-    font-size: 12.5px;
-    display: flex; align-items: center; justify-content: center;
-    border: 2px solid var(--oak-mid);
-    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+  .res-card .top-lbl { font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 3px; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+  .res-card .big-num { font-size: 24px; font-weight: 900; line-height: 1.08; margin-top: 2px; text-shadow: 0 2px 4px rgba(0,0,0,0.28); }
+  .res-card .unit { font-size: 10px; font-weight: 700; opacity: 0.88; margin-left: 1px; }
+  .res-card .port-tag {
+    display: inline-block; margin-top: 2px;
+    background: #f2ba38; color: #26180c;
+    font-size: 9px; font-weight: 900;
+    padding: 1px 5px; border-radius: 999px;
   }
 
   /* Mini Color-Coded Cost Pills inside Build Buttons */
-  .build-btn {
-    flex-direction: column;
-    gap: 3px;
-    padding: 6px 10px;
-  }
+  .build-btn { flex-direction: column; gap: 3px; padding: 6px 10px; }
   .cost-pills { display: flex; gap: 3px; align-items: center; justify-content: center; }
   .cost-pill {
     display: inline-flex; align-items: center; gap: 1px;
-    padding: 1px 5px;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 800;
-    color: #fff;
+    padding: 1px 5px; border-radius: 999px;
+    font-size: 10px; font-weight: 800; color: #fff;
     border: 1px solid rgba(255,255,255,0.45);
   }
 
@@ -222,42 +215,57 @@
     border-radius: 16px;
     padding: 11px;
     box-shadow: 0 6px 20px rgba(0,0,0,0.3);
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
+    display: flex; flex-direction: column; gap: 8px;
     min-height: 0;
   }
-  .players-list { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }
+  .sb-header { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 900; color: var(--ink); }
+  .sb-goal { font-size: 10.5px; font-weight: 800; color: var(--oak-mid); background: var(--parchment); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--parchment-edge); }
+  .players-list { display: flex; flex-direction: column; gap: 6px; max-height: 310px; overflow-y: auto; }
   .player-card {
-    display: flex; align-items: center; gap: 8px;
-    padding: 6px 8px; border-radius: 10px;
-    border: 1.5px solid rgba(199,178,140,0.75);
-    background: rgba(255,255,255,0.42);
-    cursor: default;
-    transition: all 0.16s;
+    display: flex; flex-direction: column; gap: 5px;
+    padding: 7px 9px; border-radius: 11px;
+    border: 1.5px solid rgba(199,178,140,0.82);
+    background: rgba(255,255,255,0.46);
+    cursor: default; transition: all 0.16s;
   }
-  .player-card:hover { background: rgba(255,255,255,0.75); border-color: var(--oak-mid); }
-  .player-card.active {
-    background: rgba(214,148,31,0.18);
-    border-color: var(--amber);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  }
+  .player-card:hover { background: rgba(255,255,255,0.78); border-color: var(--oak-mid); }
+  .player-card.active { background: rgba(214,148,31,0.18); border-color: var(--amber); box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .player-top { display: flex; align-items: center; gap: 8px; }
   .avatar {
+    position: relative;
     width: 32px; height: 32px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     font-size: 15px; border: 2px solid #fff; flex-shrink: 0;
   }
+  .crown-pin { position: absolute; top: -8px; left: -5px; font-size: 12px; }
   .p-info { flex: 1; min-width: 0; }
-  .p-name { font-weight: 800; font-size: 12.5px; display: flex; align-items: center; gap: 5px; }
-  .badge { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 999px; color: #fff; }
-  .p-stats { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
-  .vp-box {
-    width: 36px; height: 36px; border-radius: 8px;
-    background: var(--parchment); border: 1.5px solid var(--parchment-edge);
+  .p-name { font-weight: 800; font-size: 12.5px; display: flex; align-items: center; gap: 4px; }
+  .badge { font-size: 8.5px; font-weight: 800; padding: 1px 5px; border-radius: 999px; color: #fff; }
+  .p-stats { font-size: 10.5px; color: var(--muted); margin-top: 2px; font-weight: 600; }
+
+  /* Prominent Opponent Card Count Pill & VP Score Pill */
+  .cards-box {
+    min-width: 48px; height: 38px; border-radius: 9px; padding: 0 5px;
+    background: var(--parchment); border: 1.5px solid rgba(115,74,38,0.5);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex-shrink: 0;
   }
-  .vp-box strong { font-size: 15px; line-height: 1; }
-  .vp-box span { font-size: 8.5px; color: var(--muted); font-weight: 700; }
+  .cards-box.risk { background: var(--crimson); color: #fff; border-color: #fff; }
+  .cards-box strong { font-size: 14px; line-height: 1.05; }
+  .cards-box span { font-size: 8.5px; font-weight: 700; opacity: 0.85; }
+
+  .vp-box {
+    min-width: 54px; height: 38px; border-radius: 9px; padding: 0 5px;
+    background: var(--parchment); border: 1.6px solid var(--parchment-edge);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .vp-box.hot { background: var(--crimson); color: #fff; border-color: #ffe28a; }
+  .vp-box strong { font-size: 16.5px; line-height: 1.02; font-weight: 900; }
+  .vp-box small { font-size: 10px; font-weight: 700; opacity: 0.72; }
+  .vp-box span { font-size: 8.5px; font-weight: 800; opacity: 0.85; }
+  .vp-bar-track { height: 5px; width: 100%; border-radius: 999px; background: rgba(199,178,140,0.45); overflow: hidden; }
+  .vp-bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
 
   .feed-title { font-size: 12.5px; font-weight: 800; border-top: 1px solid var(--parchment-edge); padding-top: 7px; display: flex; justify-content: space-between; }
   .feed { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 150px; }
@@ -355,6 +363,7 @@
     </div>
     <div class="dock">
       <div class="dock-row">
+        <div class="inv-header" id="invHeader"></div>
         <div class="res-chips" id="handChips"></div>
         <div class="spacer"></div>
         <div id="turnButtons" style="display:flex;gap:7px;flex-wrap:wrap;"></div>
@@ -364,16 +373,19 @@
         <button class="btn build-btn" id="btnSett" onclick="setBuildMode('settlement')"></button>
         <button class="btn build-btn" id="btnCity" onclick="setBuildMode('city')"></button>
         <button class="btn build-btn" id="btnCard" onclick="buyDevCard()"></button>
-        <button class="btn btn-green" id="btnTrade" onclick="openTradeModal()">⚖️ AI 谈判 / 港口贸易</button>
+        <button class="btn btn-green" id="btnTrade" onclick="openTradeModal()">⚖️ 开放询价 / 港口贸易</button>
       </div>
     </div>
   </div>
 
   <div class="sidebar">
+    <div class="sb-header">
+      <span id="sbTitle">🏆 实时比分 &amp; 手牌数</span>
+      <span class="sb-goal" id="targetBadge">目标 10 VP</span>
+    </div>
     <div class="players-list" id="playersList"></div>
     <div class="feed-title">
       <span id="feedTitle">💬 AI 外交与海岛日志</span>
-      <span style="font-size:11px;color:var(--muted)" id="targetBadge">🎯 10 VP</span>
     </div>
     <div class="feed" id="feedList"></div>
   </div>
@@ -413,27 +425,35 @@
   </div>
 </div>
 
-<!-- Trade & Diplomacy Modal -->
+<!-- Trade & Open-Ended AI Bidding Modal -->
 <div class="modal-backdrop" id="tradeModal">
   <div class="modal">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <h3 id="tradeTitle">⚖️ 与 AI Agent 交易谈判 &amp; 港口兑换</h3>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3 id="tradeTitle" style="margin:0;">⚖️ AI Agent 开放询价 &amp; 港口兑换</h3>
       <button class="btn" onclick="closeTradeModal()">✕</button>
     </div>
+    <div id="tradeHandSummary" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;background:#fff;padding:7px 10px;border-radius:10px;border:1px solid var(--parchment-edge);margin-bottom:8px;font-size:12px;"></div>
+    <div id="tradeModeBanner" style="font-size:12px;font-weight:700;padding:8px 10px;border-radius:10px;background:rgba(214,148,31,0.16);border:1px solid rgba(214,148,31,0.45);margin-bottom:8px;"></div>
     <div class="trade-grid">
       <div class="trade-col">
-        <strong id="offerHdr">你给出</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <strong id="offerHdr" style="font-size:12.5px;">你给出（可留空）</strong>
+          <button class="btn" style="padding:2px 7px;font-size:10.5px;" onclick="clearTradeSide('off')" id="clearOffBtn">清空</button>
+        </div>
         <div id="offerControls"></div>
       </div>
       <div class="trade-col">
-        <strong id="reqHdr">你换取</strong>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <strong id="reqHdr" style="font-size:12.5px;">你换取（可留空）</strong>
+          <button class="btn" style="padding:2px 7px;font-size:10.5px;" onclick="clearTradeSide('req')" id="clearReqBtn">清空</button>
+        </div>
         <div id="reqControls"></div>
       </div>
     </div>
-    <input class="pitch-input" id="pitchInput" placeholder="输入外交话术，例如：换我1块矿石，下回合海盗不放你家！" />
+    <input class="pitch-input" id="pitchInput" placeholder="输入外交话术，例如：谁有矿石？开个价吧，好商量！" />
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-green" style="flex:1" onclick="sendTradeProposal()" id="sendTradeBtn">📨 发给全部 AI Agent 评估</button>
-      <button class="btn btn-gold" onclick="quickBankTrade()" id="bankTradeBtn">⚓ 4:1 / 港口直接兑换</button>
+      <button class="btn btn-green" style="flex:1" onclick="sendTradeProposal()" id="sendTradeBtn">📢 发起开放询价（让 AI 报价）</button>
+      <button class="btn btn-gold" onclick="quickBankTrade()" id="bankTradeBtn">⚓ 港口兑换</button>
     </div>
     <div id="tradeReplies"></div>
   </div>
@@ -1046,24 +1066,66 @@ function runAIStep(p) {
   }
 }
 
-// MARK: - Trade Modal
+// MARK: - Open-Ended & Direct Trade Modal
+let pendingBids = {}; // aiId -> { give: bundle (AI gives), want: bundle (AI wants) }
+
 function openTradeModal() {
   tradeOffer = {wood:0,brick:0,wool:0,grain:0,ore:0};
   tradeReq = {wood:0,brick:0,wool:0,grain:0,ore:0};
+  pendingBids = {};
   document.getElementById('tradeReplies').innerHTML = '';
   renderTradeModal();
   document.getElementById('tradeModal').classList.add('open');
 }
 function closeTradeModal() { document.getElementById('tradeModal').classList.remove('open'); }
+function clearTradeSide(side) {
+  if (side === 'off') tradeOffer = {wood:0,brick:0,wool:0,grain:0,ore:0};
+  else tradeReq = {wood:0,brick:0,wool:0,grain:0,ore:0};
+  renderTradeModal();
+}
+function fmtBundle(bundle) {
+  return RES_LIST.filter(r => (bundle[r]||0) > 0).map(r => `${bundle[r]}${RES_META[r].emoji}`).join(' ');
+}
+
 function renderTradeModal() {
   const p = G.players[0];
-  document.getElementById('tradeTitle').textContent = t('⚖️ 与 AI Agent 交易谈判 & 港口兑换','⚖️ Negotiate with AI Agents & Harbor');
-  document.getElementById('offerHdr').textContent = t('你给出','You Offer');
-  document.getElementById('reqHdr').textContent = t('你换取','You Request');
+  document.getElementById('tradeTitle').textContent = t('⚖️ AI Agent 开放询价 & 港口兑换','⚖️ Open-Ended AI Trade & Harbor');
+  document.getElementById('offerHdr').textContent = t('你给出（可留空让对方报价）','You Offer (optional)');
+  document.getElementById('reqHdr').textContent = t('你换取（可留空让对方出价）','You Request (optional)');
+  document.getElementById('clearOffBtn').textContent = t('清空','Clear');
+  document.getElementById('clearReqBtn').textContent = t('清空','Clear');
+  document.getElementById('bankTradeBtn').textContent = t('⚓ 港口兑换','⚓ Harbor Trade');
+
+  document.getElementById('tradeHandSummary').innerHTML = `<strong>${t('📦 你当前持有：','📦 Your Hand:')}</strong>` +
+    RES_LIST.map(r => `<span class="cost-pill" style="background:${p.res[r]>0?RES_META[r].color:'#9a8c76'};font-size:11px;padding:2px 7px;">${RES_META[r].emoji}${RES_META[r][lang]} ×${p.res[r]}</span>`).join('');
+
+  const offSum = RES_LIST.reduce((s,r)=>s+tradeOffer[r],0);
+  const reqSum = RES_LIST.reduce((s,r)=>s+tradeReq[r],0);
+  const banner = document.getElementById('tradeModeBanner');
+  const sendBtn = document.getElementById('sendTradeBtn');
+
+  if (reqSum > 0 && offSum === 0) {
+    banner.textContent = t('📢 开放式求购模式：左侧留空，AI Agent 们将各自开价让你挑选！','📢 Open Request: Offer left empty — AI Agents will each propose their price!');
+    sendBtn.textContent = t('📢 发起开放求购（让 AI 各自报价）','📢 Ask AI Agents to Propose Deals');
+    sendBtn.disabled = false;
+  } else if (offSum > 0 && reqSum === 0) {
+    banner.textContent = t('📢 开放式出售模式：右侧留空，AI Agent 们会主动出价交换！','📢 Open Offer: Request left empty — AI Agents will bid for your cards!');
+    sendBtn.textContent = t('📢 发起开放出售（让 AI 各自出价）','📢 Invite AI Bids for Your Cards');
+    sendBtn.disabled = false;
+  } else if (offSum > 0 && reqSum > 0) {
+    banner.textContent = t('🤝 定向报价模式：清空任意一侧即可切换为「开放式询价」。','🤝 Direct Offer: Clear either side to switch to Open-Ended Bidding!');
+    sendBtn.textContent = t('📨 发送定向交易报价','📨 Send Direct Trade Offer');
+    sendBtn.disabled = false;
+  } else {
+    banner.textContent = t('💡 只需填写「你换取」或「你给出」任意一侧，即可发起开放式询价，让 AI 主动报价！','💡 Fill just ONE side (what you want OR what you offer) and let AI Agents propose the other side!');
+    sendBtn.textContent = t('请先选择至少 1 项资源','Select at least 1 resource');
+    sendBtn.disabled = true;
+  }
+
   const buildCtrl = (obj, cid, isOff) => {
     document.getElementById(cid).innerHTML = RES_LIST.map(r => `
       <div class="trade-row">
-        <span><span class="cost-pill" style="background:${RES_META[r].color}">${RES_META[r].emoji} ${RES_META[r][lang]}</span> ${isOff?`(${p.res[r]})`:''}</span>
+        <span><span class="cost-pill" style="background:${RES_META[r].color}">${RES_META[r].emoji} ${RES_META[r][lang]}</span> ${isOff?`<small style="color:var(--muted)">(${p.res[r]})</small>`:''}</span>
         <div class="stepper">
           <button class="step-btn" onclick="stepTrade('${isOff?'off':'req'}','${r}',-1)">-</button>
           <strong style="width:18px;text-align:center">${obj[r]}</strong>
@@ -1080,36 +1142,126 @@ function stepTrade(k, r, d) {
   else tradeReq[r] = Math.max(0, Math.min(3, tradeReq[r]+d));
   renderTradeModal();
 }
+
 function sendTradeProposal() {
-  const offSum = RES_LIST.reduce((s,r)=>s+tradeOffer[r],0), reqSum = RES_LIST.reduce((s,r)=>s+tradeReq[r],0);
-  if (!offSum || !reqSum) return;
+  const me = G.players[0];
+  const offSum = RES_LIST.reduce((s,r)=>s+tradeOffer[r],0);
+  const reqSum = RES_LIST.reduce((s,r)=>s+tradeReq[r],0);
+  if (!offSum && !reqSum) return;
+
+  const mode = (offSum > 0 && reqSum > 0) ? 'fixed' : (reqSum > 0 ? 'openRequest' : 'openOffer');
   const pitch = document.getElementById('pitchInput').value.trim();
   const el = document.getElementById('tradeReplies');
   el.innerHTML = '';
-  G.players.filter(pl => pl.id !== 0).forEach(ai => {
-    const canGive = RES_LIST.every(r => ai.res[r] >= tradeReq[r]);
-    const ok = canGive && (offSum >= reqSum) && (visibleVP(0) < 8 || offSum > reqSum);
-    const msg = !canGive
-      ? t('我手头正好缺这批资源，下次再谈。','Short on those resources right now.')
-      : ok
-        ? (pitch ? t('冲你这句话，成交！愿海风护佑双方！','With that pitch — deal!') : t('条件公道，同意成交！','Fair bargain — accepted!'))
-        : t('你目前积分领先，先婉拒。','You are leading in VP — I pass.');
-    addFeed(ai.id, ai.name, ai.color, msg, true, ok ? t('资源互补且净收益 ≥ 0。','Complementary resources with net gain.') : t('库存不足或警惕领跑者。','Insufficient stock or leader caution.'));
+  pendingBids = {};
+
+  if (mode === 'openRequest') {
+    addFeed(0, me.name, me.color, t(`发起开放求购：想要 ${fmtBundle(tradeReq)}（请各位 AI 报价）`, `Open request for ${fmtBundle(tradeReq)} (inviting AI bids)`), false, null);
+  } else if (mode === 'openOffer') {
+    addFeed(0, me.name, me.color, t(`发起开放出售：出 ${fmtBundle(tradeOffer)}（请各位 AI 出价）`, `Open offer of ${fmtBundle(tradeOffer)} (inviting AI bids)`), false, null);
+  }
+
+  G.players.filter(pl => pl.id !== 0).forEach((ai, idx) => {
     const card = document.createElement('div');
     card.className = 'reply-card';
-    card.innerHTML = `<strong>${ai.avatar} ${ai.name}</strong> ${ai.badge==='LLM'?'<span class="badge" style="background:var(--violet)">LLM</span>':''}<div style="margin:4px 0">“${msg}”</div>` +
-      (ok ? `<button class="btn btn-green" onclick="finalizeDeal(${ai.id})">${t('确认与 '+ai.name+' 成交','Finalize Deal')}</button>` : `<span style="color:var(--muted);font-size:11px">${t('已婉拒','Declined')}</span>`);
+
+    if (mode === 'openRequest') {
+      // Human only specified what they WANT; AI proposes what it wants in exchange!
+      const canGive = RES_LIST.every(r => ai.res[r] >= tradeReq[r]);
+      if (!canGive) {
+        const msg = t('我手头正好没有你要的这批货，爱莫能助。','I don’t have those resources on hand right now.');
+        addFeed(ai.id, ai.name, ai.color, msg, true, t('库存不足，无法提供求购资源。','Insufficient stock for open request.'));
+        card.innerHTML = `<strong>${ai.avatar} ${ai.name}</strong> <small style="color:var(--muted)">🃏${totalCards(ai)}</small><div style="margin:4px 0">“${msg}”</div><span style="color:var(--muted);font-size:11px">${t('无货婉拒','No stock')}</span>`;
+      } else {
+        // Persona-varied asking price (1:1 for fair/diplomats, +1 if human is leading or hardliner)
+        const hardliner = (idx % 3 === 2) || visibleVP(0) >= G.targetVP - 3;
+        const askCount = Math.max(1, reqSum + (hardliner && idx !== 1 ? 1 : 0));
+        // Pick resources AI has least of (excluding what AI is giving), preferring what human actually holds
+        const wantedOrder = RES_LIST.filter(r => !tradeReq[r]).sort((a,b) => ai.res[a] - ai.res[b]);
+        const aiWants = {wood:0,brick:0,wool:0,grain:0,ore:0};
+        let rem = askCount;
+        for (const r of wantedOrder) {
+          if (rem <= 0) break;
+          if (me.res[r] > 0) { const take = Math.min(rem, me.res[r]); aiWants[r] += take; rem -= take; }
+        }
+        if (rem > 0 && wantedOrder.length) aiWants[wantedOrder[0]] += rem;
+
+        pendingBids[ai.id] = { give: {...tradeReq}, want: aiWants };
+        const iCanPay = RES_LIST.every(r => me.res[r] >= aiWants[r]);
+        const msg = t(`我有 ${fmtBundle(tradeReq)}！你出 ${fmtBundle(aiWants)} 我们马上成交${pitch?'，就当交个朋友':''}！`,
+                      `I have ${fmtBundle(tradeReq)}! Trade me ${fmtBundle(aiWants)} and it’s a deal!`);
+        addFeed(ai.id, ai.name, ai.color, msg, true, t(`响应开放求购：主动报出急需资源 ${fmtBundle(aiWants)}。`,`Open-request bid: asking for needed ${fmtBundle(aiWants)}.`));
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span><strong>${ai.avatar} ${ai.name}</strong> <small style="color:var(--muted)">🃏${totalCards(ai)}</small> ${ai.badge==='LLM'?'<span class="badge" style="background:var(--violet)">LLM</span>':''}</span>
+            <span style="color:var(--amber);font-weight:800;font-size:11px">${t('主动报价','Proposes Deal')}</span>
+          </div>
+          <div style="margin:4px 0">“${msg}”</div>
+          <div style="font-size:11.5px;font-weight:800;color:var(--oak-mid);margin-bottom:6px">${t(`报价详情：你给 ${fmtBundle(aiWants)} ⇄ 获得 ${fmtBundle(tradeReq)}`, `Bid: You give ${fmtBundle(aiWants)} ⇄ Get ${fmtBundle(tradeReq)}`)}</div>
+          <button class="btn ${iCanPay?'btn-green':''}" ${iCanPay?'':'disabled'} onclick="acceptBid(${ai.id})">${iCanPay ? t('接受 '+ai.name+' 的报价并成交','Accept '+ai.name+'’s Deal') : t('你的手牌不足（需 '+fmtBundle(aiWants)+'）','Need '+fmtBundle(aiWants))}</button>`;
+      }
+    } else if (mode === 'openOffer') {
+      // Human only specified what they OFFER; AI bids spare cards in exchange!
+      const spares = RES_LIST.filter(r => !tradeOffer[r] && ai.res[r] > 0).sort((a,b) => ai.res[b] - ai.res[a]);
+      if (!spares.length) {
+        const msg = t('我现在手里没有闲余资源可以出价，先观望一下。','No spare cards to bid right now — I’ll pass.');
+        addFeed(ai.id, ai.name, ai.color, msg, true, t('无闲余手牌可出价。','No spare cards to bid.'));
+        card.innerHTML = `<strong>${ai.avatar} ${ai.name}</strong> <small style="color:var(--muted)">🃏${totalCards(ai)}</small><div style="margin:4px 0">“${msg}”</div><span style="color:var(--muted);font-size:11px">${t('暂不出价','No bid')}</span>`;
+      } else {
+        const aiGives = {wood:0,brick:0,wool:0,grain:0,ore:0};
+        let rem = Math.max(1, Math.min(offSum, totalCards(ai)));
+        for (const r of spares) {
+          if (rem <= 0) break;
+          const g = Math.min(rem, ai.res[r]);
+          aiGives[r] += g; rem -= g;
+        }
+        pendingBids[ai.id] = { give: aiGives, want: {...tradeOffer} };
+        const msg = t(`我收你的 ${fmtBundle(tradeOffer)}！我愿意出 ${fmtBundle(aiGives)} 换，成交吗？`,
+                      `I’ll take your ${fmtBundle(tradeOffer)}! I bid ${fmtBundle(aiGives)} — deal?`);
+        addFeed(ai.id, ai.name, ai.color, msg, true, t(`响应开放出售：用富余的 ${fmtBundle(aiGives)} 出价。`,`Open-offer bid: offering surplus ${fmtBundle(aiGives)}.`));
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span><strong>${ai.avatar} ${ai.name}</strong> <small style="color:var(--muted)">🃏${totalCards(ai)}</small> ${ai.badge==='LLM'?'<span class="badge" style="background:var(--violet)">LLM</span>':''}</span>
+            <span style="color:var(--amber);font-weight:800;font-size:11px">${t('主动出价','Bids')}</span>
+          </div>
+          <div style="margin:4px 0">“${msg}”</div>
+          <div style="font-size:11.5px;font-weight:800;color:var(--oak-mid);margin-bottom:6px">${t(`出价详情：你给 ${fmtBundle(tradeOffer)} ⇄ 获得 ${fmtBundle(aiGives)}`, `Bid: You give ${fmtBundle(tradeOffer)} ⇄ Get ${fmtBundle(aiGives)}`)}</div>
+          <button class="btn btn-green" onclick="acceptBid(${ai.id})">${t('接受 '+ai.name+' 的出价并成交','Accept '+ai.name+'’s Bid')}</button>`;
+      }
+    } else {
+      // Direct Fixed Offer
+      const canGive = RES_LIST.every(r => ai.res[r] >= tradeReq[r]);
+      const ok = canGive && (offSum >= reqSum) && (visibleVP(0) < 8 || offSum > reqSum);
+      const msg = !canGive
+        ? t('我手头正好缺这批资源，下次再谈。','Short on those resources right now.')
+        : ok
+          ? (pitch ? t('冲你这句话，成交！愿海风护佑双方！','With that pitch — deal!') : t('条件公道，同意成交！','Fair bargain — accepted!'))
+          : t('你目前积分领先，先婉拒。','You are leading in VP — I pass.');
+      addFeed(ai.id, ai.name, ai.color, msg, true, ok ? t('资源互补且净收益 ≥ 0。','Complementary resources with net gain.') : t('库存不足或警惕领跑者。','Insufficient stock or leader caution.'));
+      if (ok) pendingBids[ai.id] = { give: {...tradeReq}, want: {...tradeOffer} };
+      card.innerHTML = `<strong>${ai.avatar} ${ai.name}</strong> <small style="color:var(--muted)">🃏${totalCards(ai)}</small> ${ai.badge==='LLM'?'<span class="badge" style="background:var(--violet)">LLM</span>':''}<div style="margin:4px 0">“${msg}”</div>` +
+        (ok ? `<button class="btn btn-green" onclick="acceptBid(${ai.id})">${t('确认与 '+ai.name+' 成交','Finalize Deal')}</button>` : `<span style="color:var(--muted);font-size:11px">${t('已婉拒','Declined')}</span>`);
+    }
     el.appendChild(card);
   });
   renderAll();
 }
-function finalizeDeal(aiId) {
+
+function acceptBid(aiId) {
+  const bid = pendingBids[aiId];
+  if (!bid) return;
   const me = G.players[0], ai = G.players[aiId];
-  RES_LIST.forEach(r => { me.res[r]-=tradeOffer[r]; ai.res[r]+=tradeOffer[r]; ai.res[r]-=tradeReq[r]; me.res[r]+=tradeReq[r]; });
-  addFeed(0, me.name, me.color, t(`与 ${ai.name} 达成资源交易！`, `Completed trade with ${ai.name}!`), false, null);
+  if (!RES_LIST.every(r => me.res[r] >= (bid.want[r]||0) && ai.res[r] >= (bid.give[r]||0))) return;
+  RES_LIST.forEach(r => {
+    const w = bid.want[r]||0, g = bid.give[r]||0;
+    me.res[r] -= w; ai.res[r] += w;
+    ai.res[r] -= g; me.res[r] += g;
+  });
+  addFeed(0, me.name, me.color, t(`与 ${ai.name} 达成交易：出 ${fmtBundle(bid.want)} ⇄ 换回 ${fmtBundle(bid.give)}！`, `Traded with ${ai.name}: gave ${fmtBundle(bid.want)} ⇄ got ${fmtBundle(bid.give)}!`), false, null);
   closeTradeModal();
   renderAll();
 }
+
 function quickBankTrade() {
   const me = G.players[0];
   const give = RES_LIST.find(r => me.res[r] >= bestRate(0, r));
@@ -1122,7 +1274,7 @@ function quickBankTrade() {
   renderAll();
 }
 
-// MARK: - Render UI & Color-Coded Cost Buttons
+// MARK: - Render UI & Crystal-Clear HUD
 function costPillsHTML(cost) {
   return `<div class="cost-pills">` + Object.entries(cost).map(([r, amt]) =>
     `<span class="cost-pill" style="background:${RES_META[r].color}">${RES_META[r].emoji}${amt>1?`×${amt}`:''}</span>`
@@ -1145,7 +1297,7 @@ function renderAll() {
     setupRoad: t(`开局 · ${p.name}：点击金色边线修道路`, `Setup · ${p.name}: Tap glowing edge for Road`),
     preRoll: t(`第 ${G.turn} 回合 · ${p.name}：请掷骰子`, `Turn ${G.turn} · ${p.name}: Roll Dice`),
     movingRobber: t(`${p.name}：点击任意地块移动海盗`, `${p.name}: Tap a hex to move Bandit`),
-    main: t(`第 ${G.turn} 回合 · ${p.name}：建造 / 谈判 / 结束回合`, `Turn ${G.turn} · ${p.name}: Build, Trade, or End Turn`),
+    main: t(`第 ${G.turn} 回合 · ${p.name}：建造 / 询价 / 结束回合`, `Turn ${G.turn} · ${p.name}: Build, Trade, or End Turn`),
     gameOver: t(`🏆 ${p.name} 赢得海岛胜利！`, `🏆 ${p.name} Wins IsleCraft!`)
   };
   document.getElementById('phaseBanner').textContent = pm[G.phase];
@@ -1159,8 +1311,16 @@ function renderAll() {
     document.getElementById('diceBox').style.display = 'none';
   }
 
-  // Vivid Color-Coded Resource Cards with Hover Inspection!
+  // Crystal-Clear Player Inventory Panel + 5 Large Color-Coded Resource Cards!
   const handP = includeHuman ? G.players[0] : G.players[G.cur];
+  const myTotal = totalCards(handP);
+  const risk = myTotal > 7;
+  document.getElementById('invHeader').innerHTML = `
+    <div class="inv-title"><span class="dot" style="background:${handP.color};width:9px;height:9px"></span>${includeHuman ? t('我的材料','My Hand') : handP.name}</div>
+    <div class="inv-total-pill ${risk?'risk':''}">🃏 ${myTotal} ${t('张','cards')}</div>
+    ${risk ? `<div style="font-size:9.5px;font-weight:800;color:var(--crimson)">⚠️ ${t('7点须弃半','>7 Bandit!')}</div>` : ''}
+  `;
+
   const chipsContainer = document.getElementById('handChips');
   chipsContainer.innerHTML = '';
   RES_LIST.forEach(r => {
@@ -1172,13 +1332,13 @@ function renderAll() {
     card.className = 'res-card' + (cnt === 0 ? ' empty' : '');
     card.style.background = `linear-gradient(150deg, ${m.top}, ${m.bot})`;
     card.innerHTML = `
-      <div class="count-pill" style="border-color:${m.bot}">${cnt}</div>
-      <div class="icon-ring">${m.emoji}</div>
-      <div class="lbl">${m[lang]}</div>
+      <div class="top-lbl"><span>${m.emoji}</span><span>${m[lang]}</span></div>
+      <div class="big-num">${cnt}<span class="unit">${t('张','')}</span></div>
+      ${rate < 4 ? `<div class="port-tag">⚓${rate}:1</div>` : ''}
     `;
     card.addEventListener('mouseenter', ev => showTooltip(ev, {
       icon: m.emoji,
-      title: `${m[lang]} (${m.en}) · ${t(`持有 ${cnt} 张`, `In Hand: ${cnt}`)}`,
+      title: `${m[lang]} (${m.en}) · ${t(`剩余 ${cnt} 张`, `In Hand: ${cnt}`)}`,
       sub: t(`港口汇率 ${rate}:1 · 当前地块产出点数 ${pips}`, `Harbor Rate ${rate}:1 · Active Yield Pips ${pips}`),
       detail: lang === 'zh' ? m.usageZh : m.usageEn,
       color: m.color
@@ -1215,30 +1375,51 @@ function renderAll() {
     setupBuildBtn('btnSett', 'settlement', '🏠', t('建据点','Outpost'), COSTS.settlement, t('+1 VP，每次匹配骰点产 1 张资源','+1 VP, yields 1 card per matching roll'), canAfford(p,COSTS.settlement) && legalSetts(p.id).length);
     setupBuildBtn('btnCity', 'city', '🏰', t('升城堡','Citadel'), COSTS.city, t('升级己方据点，+1 VP 且产出翻倍','Upgrades Outpost (+1 VP & 2× yield)'), canAfford(p,COSTS.city) && legalCities(p.id).length);
     setupBuildBtn('btnCard', null, '📜', t('进步卡','Progress Card'), COSTS.dev, t('抽巡岛卫兵或隐藏胜利点丰碑','Draw Island Guard or hidden VP Monument'), canAfford(p,COSTS.dev));
-    document.getElementById('btnTrade').textContent = t('⚖️ AI 谈判 / 港口贸易','⚖️ Trade & Agents');
+    document.getElementById('btnTrade').textContent = t('⚖️ 开放询价 / 港口贸易','⚖️ Open Trade & Harbor');
   }
 
-  // Players Scoreboard with Hover Details
+  // Crystal-Clear Scoreboard + Opponent Card Counts + VP Progress Bars!
+  document.getElementById('sbTitle').textContent = t('🏆 实时比分 & 手牌数','🏆 Scoreboard & Cards');
+  document.getElementById('targetBadge').textContent = t(`目标 ${G.targetVP} 分`, `Goal ${G.targetVP} VP`);
+  const topVP = Math.max(...G.players.map(pl => visibleVP(pl.id)));
+
   const plBox = document.getElementById('playersList');
   plBox.innerHTML = '';
   G.players.forEach(pl => {
     const vp = (!pl.isAI || G.phase === 'gameOver') ? totalVP(pl.id) : visibleVP(pl.id);
+    const tc = totalCards(pl);
+    const tcRisk = tc > 7;
+    const isLeader = topVP > 0 && visibleVP(pl.id) === topVP;
+    const isHot = vp >= G.targetVP - 2;
+    const pct = Math.min(100, Math.max(4, Math.round(vp / G.targetVP * 100)));
     const badgeBg = pl.badge==='LLM' ? 'var(--violet)' : (pl.badge==='YOU' ? 'var(--emerald)' : 'var(--oak-mid)');
+
     const card = document.createElement('div');
     card.className = 'player-card' + (pl.id===G.cur ? ' active' : '');
     card.innerHTML = `
-      <div class="avatar" style="background:${pl.color}">${pl.avatar}</div>
-      <div class="p-info">
-        <div class="p-name">${pl.name} <span class="badge" style="background:${badgeBg}">${pl.badge}</span></div>
-        <div class="p-stats">🃏${totalCards(pl)} 🛤️${pl.longest} 🛡️${pl.knights} ${G.longestHolder===pl.id?'👑🛤️':''} ${G.largestHolder===pl.id?'👑🛡️':''}</div>
+      <div class="player-top">
+        <div class="avatar" style="background:${pl.color}">${pl.avatar}${isLeader?'<span class="crown-pin">👑</span>':''}</div>
+        <div class="p-info">
+          <div class="p-name">${pl.name} <span class="badge" style="background:${badgeBg}">${pl.badge}</span></div>
+          <div class="p-stats">🏠${pl.sett} 🏰${pl.city} 🛤️${pl.longest}${G.longestHolder===pl.id?'👑':''} 🛡️${pl.knights}${G.largestHolder===pl.id?'👑':''}</div>
+        </div>
+        <div class="cards-box ${tcRisk?'risk':''}">
+          <strong>🃏${tc}</strong>
+          <span>${tcRisk ? t('超7张!','>7!') : t('张牌','cards')}</span>
+        </div>
+        <div class="vp-box ${isHot?'hot':''}">
+          <strong style="color:${isHot?'#fff':pl.color}">${vp}<small>/${G.targetVP}</small></strong>
+          <span>${isHot ? t('🔥赛点','🔥HOT') : 'VP'}</span>
+        </div>
       </div>
-      <div class="vp-box"><strong>${vp}</strong><span>VP</span></div>`;
+      <div class="vp-bar-track"><div class="vp-bar-fill" style="width:${pct}%;background:${pl.color}"></div></div>`;
+
     card.addEventListener('mouseenter', ev => showTooltip(ev, {
       icon: pl.avatar,
-      title: `${pl.name} · ${vp} VP`,
-      sub: pl.style,
-      detail: t(`据点 ${pl.sett} · 城堡 ${pl.city} · 道路最长 ${pl.longest} · 卫兵 ${pl.knights} · 手牌 ${totalCards(pl)} 张`,
-                `Outposts ${pl.sett} · Citadels ${pl.city} · Route ${pl.longest} · Guards ${pl.knights} · ${totalCards(pl)} cards`),
+      title: `${pl.name} · ${vp} / ${G.targetVP} VP`,
+      sub: `${pl.style} · ${t(`当前手牌 ${tc} 张`, `${tc} cards in hand`)}`,
+      detail: t(`据点 ${pl.sett} · 城堡 ${pl.city} · 最长道路 ${pl.longest} · 卫兵 ${pl.knights}`,
+                `Outposts ${pl.sett} · Citadels ${pl.city} · Longest Road ${pl.longest} · Guards ${pl.knights}`),
       color: pl.color
     }));
     card.addEventListener('mousemove', positionTooltip);

@@ -222,68 +222,69 @@ public struct ResourceCardChip: View {
     public var body: some View {
         let hasCards = count > 0
 
-        ZStack(alignment: .topTrailing) {
-            VStack(spacing: compact ? 2 : 3) {
-                // Distinct color emblem badge
-                ZStack {
-                    Circle()
-                        .fill(Color.white.opacity(hasCards ? 0.24 : 0.14))
-                        .frame(width: compact ? 26 : 32, height: compact ? 26 : 32)
-                    Text(resource.emoji)
-                        .font(.system(size: compact ? 16 : 20))
-                }
-
-                // Clear bold resource label
+        VStack(spacing: compact ? 2 : 3) {
+            // Top strip: Emoji + Resource Name
+            HStack(spacing: 3) {
+                Text(resource.emoji)
+                    .font(.system(size: compact ? 13 : 15))
                 Text(resource.name(language))
-                    .font(.system(size: compact ? 10 : 11, weight: .heavy, design: .serif))
+                    .font(.system(size: compact ? 10 : 11.5, weight: .heavy, design: .serif))
                     .foregroundColor(hasCards ? .white : IsleTheme.inkDark.opacity(0.75))
                     .lineLimit(1)
             }
-            .frame(minWidth: compact ? 52 : 66, minHeight: compact ? 56 : 74)
-            .padding(.horizontal, 5)
-            .padding(.top, 7)
-            .padding(.bottom, 5)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(
-                        hasCards
-                            ? LinearGradient(
-                                colors: [resource.cardGradientTop, resource.cardGradientBottom],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                            : LinearGradient(
-                                colors: [resource.cardGradientTop.opacity(0.24), resource.cardGradientBottom.opacity(0.18)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(
-                                isHovered
-                                    ? IsleTheme.goldAccent
-                                    : (hasCards ? Color.white.opacity(0.65) : resource.cardColor.opacity(0.45)),
-                                lineWidth: isHovered ? 2.5 : (hasCards ? 1.8 : 1.2)
-                            )
-                    )
-                    .shadow(color: hasCards ? resource.cardColor.opacity(0.35) : .clear, radius: isHovered ? 7 : 4, y: 2)
-            )
 
-            // High-contrast Count Medallion
-            Text("\(count)")
-                .font(.system(size: compact ? 11 : 12.5, weight: .black, design: .rounded))
-                .monospacedDigit()
-                .foregroundColor(hasCards ? resource.cardGradientBottom : IsleTheme.inkMuted)
-                .frame(minWidth: 21, minHeight: 21)
-                .padding(.horizontal, 3)
-                .background(
-                    Capsule()
-                        .fill(hasCards ? IsleTheme.parchment : IsleTheme.parchmentWarm.opacity(0.88))
-                        .overlay(Capsule().strokeBorder(resource.cardColor, lineWidth: 1.5))
-                )
-                .offset(x: 4, y: -5)
+            // Huge unmistakable remaining count right in center!
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text("\(count)")
+                    .font(.system(size: compact ? 18 : 24, weight: .black, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundColor(hasCards ? .white : IsleTheme.inkMuted.opacity(0.6))
+                if !compact {
+                    Text(language.t("张", ""))
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundColor(hasCards ? Color.white.opacity(0.85) : IsleTheme.inkMuted.opacity(0.5))
+                }
+            }
+
+            // Subtle Harbor Rate tag when player has a 2:1 or 3:1 port
+            if tradeRate < 4 && !compact {
+                Text("⚓️\(tradeRate):1")
+                    .font(.system(size: 9, weight: .heavy, design: .rounded))
+                    .foregroundColor(IsleTheme.inkDark)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(Capsule().fill(IsleTheme.goldAccent))
+            }
         }
+        .frame(minWidth: compact ? 58 : 74, minHeight: compact ? 54 : 74)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(
+                    hasCards
+                        ? LinearGradient(
+                            colors: [resource.cardGradientTop, resource.cardGradientBottom],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        : LinearGradient(
+                            colors: [resource.cardGradientTop.opacity(0.18), resource.cardGradientBottom.opacity(0.12)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(
+                            isHovered
+                                ? IsleTheme.goldAccent
+                                : (hasCards ? Color.white.opacity(0.72) : resource.cardColor.opacity(0.42)),
+                            lineWidth: isHovered ? 2.6 : (hasCards ? 2 : 1.2)
+                        )
+                )
+                .shadow(color: hasCards ? resource.cardColor.opacity(0.38) : .clear, radius: isHovered ? 8 : 4, y: 2)
+        )
         .scaleEffect(isHovered ? 1.07 : 1.0)
         .animation(.easeOut(duration: 0.14), value: isHovered)
         .onHover { hovering in

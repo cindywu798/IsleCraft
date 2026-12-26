@@ -114,15 +114,30 @@ public final class AgentOrchestrator: ObservableObject {
 
         let proposer = engine.players[offer.fromPlayerId]
         let pitchSuffix = offer.message.isEmpty ? "" : " — \"\(offer.message)\""
+        let summaryMsg: String
+        switch offer.mode {
+        case .openRequest:
+            summaryMsg = engine.language.t(
+                "发起开放求购：想要 \(engine.formatResourceBundle(offer.requesting))（请各位 AI 报价）\(pitchSuffix)",
+                "Open request for \(engine.formatResourceBundle(offer.requesting)) (inviting AI bids)\(pitchSuffix)"
+            )
+        case .openOffer:
+            summaryMsg = engine.language.t(
+                "发起开放出售：愿意出 \(engine.formatResourceBundle(offer.offering))（请各位 AI 出价）\(pitchSuffix)",
+                "Open offer of \(engine.formatResourceBundle(offer.offering)) (inviting AI bids)\(pitchSuffix)"
+            )
+        case .fixed:
+            summaryMsg = engine.language.t(
+                "发起交易提议：出 \(engine.formatResourceBundle(offer.offering)) 换 \(engine.formatResourceBundle(offer.requesting))\(pitchSuffix)",
+                "Proposed trade: \(engine.formatResourceBundle(offer.offering)) for \(engine.formatResourceBundle(offer.requesting))\(pitchSuffix)"
+            )
+        }
         engine.appendFeed(
             speakerId: proposer.id,
             speakerName: proposer.name,
             speakerColor: proposer.color,
             category: .trade,
-            message: engine.language.t(
-                "发起交易提议：出 \(engine.formatResourceBundle(offer.offering)) 换 \(engine.formatResourceBundle(offer.requesting))\(pitchSuffix)",
-                "Proposed trade: \(engine.formatResourceBundle(offer.offering)) for \(engine.formatResourceBundle(offer.requesting))\(pitchSuffix)"
-            )
+            message: summaryMsg
         )
 
         let targets: [Int]
