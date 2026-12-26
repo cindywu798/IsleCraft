@@ -149,10 +149,17 @@ final class IsleCraftEngineTests: XCTestCase {
         _ = engine.rollDice(forcedRoll: (3, 4)) // Total = 7
         XCTAssertEqual(engine.phase, .movingRobber)
 
-        let targetHex = engine.legalRobberHexes().first!
+        let targetHex = engine.legalRobberHexes().first { !engine.robberVictims(on: $0, excluding: 0).isEmpty } ?? engine.legalRobberHexes().first!
         XCTAssertNotEqual(targetHex, engine.robberHexId)
         XCTAssertTrue(engine.moveRobber(to: targetHex))
         XCTAssertEqual(engine.robberHexId, targetHex)
+        if case .choosingRobberVictim(let cands) = engine.phase, let vic = cands.first {
+            XCTAssertTrue(engine.stealResource(from: vic))
+        }
+        XCTAssertEqual(engine.robberStealEventId, 1)
+        XCTAssertEqual(engine.lastRobberSteal?.thiefId, 0)
+        XCTAssertNotNil(engine.lastRobberSteal?.victimId)
+        XCTAssertNotNil(engine.lastRobberSteal?.stolenResource)
     }
 
     // MARK: - 5. Full 4-AI Automated Match Simulation to Victory (Zero Deadlocks!)

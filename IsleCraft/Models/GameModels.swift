@@ -856,3 +856,25 @@ public struct RollPayoutEvent: Identifiable, Equatable, Sendable {
         self.amount = amount
     }
 }
+
+public struct RobberStealEvent: Identifiable, Equatable, Sendable {
+    public let id: UUID
+    public let thiefId: Int
+    public let victimId: Int?
+    public let stolenResource: ResourceType?
+    public let hexId: Int
+
+    public init(
+        id: UUID = UUID(),
+        thiefId: Int,
+        victimId: Int?,
+        stolenResource: ResourceType?,
+        hexId: Int
+    ) {
+        self.id = id
+        self.thiefId = thiefId
+        self.victimId = victimId
+        self.stolenResource = stolenResource
+        self.hexId = hexId
+    }
+}

@@ -20,6 +20,8 @@ public final class GameEngine: ObservableObject {
     @Published public private(set) var lastRollPlayerId: Int? = nil
     @Published public private(set) var lastPayouts: [RollPayoutEvent] = []
     @Published public private(set) var lastPayoutHexAmounts: [Int: Int] = [:]
+    @Published public private(set) var lastRobberSteal: RobberStealEvent? = nil
+    @Published public private(set) var robberStealEventId: Int = 0
     @Published public private(set) var longestRoadHolderId: Int? = nil
     @Published public private(set) var largestArmyHolderId: Int? = nil
     @Published public private(set) var targetVP: Int = 10
@@ -146,6 +148,8 @@ public final class GameEngine: ObservableObject {
         self.lastRollPlayerId = nil
         self.lastPayouts = []
         self.lastPayoutHexAmounts = [:]
+        self.lastRobberSteal = nil
+        self.robberStealEventId = 0
         self.longestRoadHolderId = nil
         self.largestArmyHolderId = nil
         self.buildToolMode = .none
@@ -347,6 +351,7 @@ public final class GameEngine: ObservableObject {
         lastRollPlayerId = pid
         lastPayouts = []
         lastPayoutHexAmounts = [:]
+        lastRobberSteal = nil
         buildToolMode = .none
         triggerSound(.diceRoll)
 
@@ -492,9 +497,11 @@ public final class GameEngine: ObservableObject {
 
         let victims = robberVictims(on: hexId, excluding: pid)
         if victims.isEmpty {
+            lastRobberSteal = RobberStealEvent(thiefId: pid, victimId: nil, stolenResource: nil, hexId: hexId)
+            robberStealEventId += 1
             resumePhaseAfterRobber()
         } else if victims.count == 1 {
-            stealRandomCard(thiefId: pid, victimId: victims[0])
+            stealRandomCard(thiefId: pid, victimId: victims[0], hexId: hexId)
             resumePhaseAfterRobber()
         } else {
             phase = .choosingRobberVictim(candidates: victims)
@@ -506,32 +513,45 @@ public final class GameEngine: ObservableObject {
     public func stealResource(from victimId: Int) -> Bool {
         guard case .choosingRobberVictim(let candidates) = phase else { return false }
         guard candidates.contains(victimId) else { return false }
-        stealRandomCard(thiefId: currentPlayerIndex, victimId: victimId)
+        stealRandomCard(thiefId: currentPlayerIndex, victimId: victimId, hexId: robberHexId)
         resumePhaseAfterRobber()
         return true
     }
 
-    private func stealRandomCard(thiefId: Int, victimId: Int) {
+    private func stealRandomCard(thiefId: Int, victimId: Int, hexId: Int) {
         var pool: [ResourceType] = []
         for res in ResourceType.allCases {
             let c = players[victimId].count(of: res)
             if c > 0 { pool += Array(repeating: res, count: c) }
         }
-        guard !pool.isEmpty else { return }
+        guard !pool.isEmpty else {
+            lastRobberSteal = RobberStealEvent(thiefId: thiefId, victimId: nil, stolenResource: nil, hexId: hexId)
+            robberStealEventId += 1
+            return
+        }
         let idx = Int.random(in: 0..<pool.count, using: &rng)
         let stolen = pool[idx]
         players[victimId].resources[stolen, default: 0] -= 1
         players[thiefId].resources[stolen, default: 0] += 1
         triggerSound(.cardFlick)
 
+        lastRobberSteal = RobberStealEvent(thiefId: thiefId, victimId: victimId, stolenResource: stolen, hexId: hexId)
+        robberStealEventId += 1
+
+        let thief = players[thiefId]
+        let victim = players[victimId]
+        let revealCard = thief.isHuman || victim.isHuman
+        let cardTextZh = revealCard ? "1 张 \(stolen.emoji)\(stolen.name(.zh))" : "1 张 🃏暗牌"
+        let cardTextEn = revealCard ? "1 \(stolen.emoji)\(stolen.name(.en))" : "1 🃏card"
+
         appendFeed(
             speakerId: thiefId,
-            speakerName: players[thiefId].name,
-            speakerColor: players[thiefId].color,
+            speakerName: thief.name,
+            speakerColor: thief.color,
             category: .robber,
             message: language.t(
-                "从 \(players[victimId].name) 手中夺走了 1 张资源牌！",
-                "Stole 1 resource card from \(players[victimId].name)!"
+                "🏴‍☠️ \(thief.name) 从 \(victim.name) 手中抽走了 \(cardTextZh)！",
+                "🏴‍☠️ \(thief.name) stole \(cardTextEn) from \(victim.name)!"
             )
         )
     }

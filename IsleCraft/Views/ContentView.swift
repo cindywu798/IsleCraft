@@ -131,10 +131,10 @@ public struct ContentView: View {
                         }
                     )
 
-                    // Floating Payout Toast
-                    if !engine.lastPayouts.isEmpty && hoveredTooltip == nil {
-                        payoutToastBanner
-                            .padding(.top, 12)
+                    // Slim Non-Blocking Top-Edge Ocean Toast (Robber Steals & Roll Payouts — never blocks center hexes!)
+                    if hoveredTooltip == nil {
+                        TopOceanEventBanner(engine: engine)
+                            .padding(.top, 10)
                     }
 
                     // Rich Hover / Tap Inspection Tooltip
@@ -149,7 +149,7 @@ public struct ContentView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topLeading)))
                     }
 
-                    // Catan Universe Style Persistent Bottom-Right Twin-Dice Coaster
+                    // Catan Universe Style Persistent Bottom-Right Twin-Dice Coaster (tumbles in-place in ocean corner!)
                     if !engine.isInSetup && engine.incomingAITradeOffer == nil {
                         VStack {
                             Spacer()
@@ -163,14 +163,6 @@ public struct ContentView: View {
                             }
                         }
                     }
-
-                    // Catan Universe Style Live Animated Center Dice Roll Showcase
-                    VStack {
-                        Spacer()
-                        DiceRollStageOverlay(engine: engine)
-                        Spacer()
-                    }
-                    .allowsHitTesting(false)
 
                     // Incoming AI Trade Offer Banner
                     if let incomingOffer = engine.incomingAITradeOffer {
@@ -232,8 +224,8 @@ public struct ContentView: View {
                         }
                     }
                 )
-                if !engine.lastPayouts.isEmpty && hoveredTooltip == nil {
-                    payoutToastBanner
+                if hoveredTooltip == nil {
+                    TopOceanEventBanner(engine: engine)
                         .padding(.top, 8)
                 }
                 if let tooltip = hoveredTooltip {
@@ -256,13 +248,6 @@ public struct ContentView: View {
                         }
                     }
                 }
-                VStack {
-                    Spacer()
-                    DiceRollStageOverlay(engine: engine)
-                        .scaleEffect(0.88)
-                    Spacer()
-                }
-                .allowsHitTesting(false)
             }
             .frame(maxHeight: .infinity)
 

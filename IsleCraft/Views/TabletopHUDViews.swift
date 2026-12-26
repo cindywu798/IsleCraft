@@ -271,28 +271,61 @@ public struct PipDieView: View {
     }
 }
 
-/// Catan Universe-style persistent bottom-right floating twin-dice coaster on the island board.
+/// Catan Universe-style persistent bottom-right twin-dice coaster that tumbles IN PLACE over the open ocean corner (never blocks the hex island!).
 public struct CatanDiceTrayWidget: View {
     @ObservedObject public var engine: GameEngine
     public var onRollDice: () -> Void
+
     @State private var pulse: Bool = false
+    @State private var isRolling: Bool = false
+    @State private var displayD1: Int = 3
+    @State private var displayD2: Int = 4
+    @State private var spin1: Double = -3
+    @State private var spin2: Double = 3
+    @State private var rollScale: CGFloat = 1.0
+    @State private var animTask: Task<Void, Never>? = nil
 
     public var body: some View {
         let canRoll = (engine.phase == .preRoll && engine.currentPlayer.isHuman)
-        let d1 = engine.lastDice?.0 ?? 3
-        let d2 = engine.lastDice?.1 ?? 4
-        let sum = engine.lastDice.map { $0.0 + $0.1 }
+        let d1 = isRolling ? displayD1 : (engine.lastDice?.0 ?? displayD1)
+        let d2 = isRolling ? displayD2 : (engine.lastDice?.1 ?? displayD2)
+        let total = d1 + d2
+        let hasRolled = engine.lastDice != nil
+        let isSeven = !isRolling && hasRolled && total == 7
+        let isHot = !isRolling && hasRolled && (total == 6 || total == 8)
         let lang = engine.language
+        let roller: PlayerState? = {
+            if let rid = engine.lastRollPlayerId, engine.players.indices.contains(rid) {
+                return engine.players[rid]
+            }
+            return nil
+        }()
 
         Button {
             if canRoll { onRollDice() }
         } label: {
             VStack(spacing: 5) {
+                // Roller label right inside the corner coaster
+                if let roller, hasRolled || isRolling {
+                    HStack(spacing: 4) {
+                        Circle()
+                            .fill(roller.color.color)
+                            .frame(width: 8, height: 8)
+                            .overlay(Circle().strokeBorder(Color.white, lineWidth: 0.8))
+                        Text(isRolling ? lang.t("\(roller.name) 掷骰...", "\(roller.name)...") : roller.name)
+                            .font(.system(size: 10, weight: .heavy, design: .serif))
+                            .foregroundColor(IsleTheme.parchment.opacity(0.92))
+                            .lineLimit(1)
+                    }
+                }
+
                 HStack(spacing: 8) {
-                    PipDieView(value: d1, size: 42, style: .ivory)
-                        .rotationEffect(.degrees(canRoll && pulse ? -7 : -3))
-                    PipDieView(value: d2, size: 42, style: .crimson)
-                        .rotationEffect(.degrees(canRoll && pulse ? 7 : 3))
+                    PipDieView(value: d1, size: 46, style: .ivory)
+                        .rotationEffect(.degrees(isRolling ? spin1 : (canRoll && pulse ? -7 : -3)))
+                        .scaleEffect(rollScale)
+                    PipDieView(value: d2, size: 46, style: .crimson)
+                        .rotationEffect(.degrees(isRolling ? spin2 : (canRoll && pulse ? 7 : 3)))
+                        .scaleEffect(rollScale)
                 }
 
                 if canRoll {
@@ -302,31 +335,47 @@ public struct CatanDiceTrayWidget: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 3)
                         .background(Capsule().fill(IsleTheme.goldAccent))
-                } else if let total = sum {
-                    HStack(spacing: 4) {
-                        Text(lang.t("点数", "Roll"))
-                            .font(.system(size: 10, weight: .bold))
+                } else if isRolling {
+                    Text(lang.t("翻滚中...", "Rolling..."))
+                        .font(.system(size: 10.5, weight: .heavy, design: .rounded))
+                        .foregroundColor(IsleTheme.goldAccent)
+                } else if hasRolled {
+                    HStack(spacing: 5) {
+                        Text("\(d1)+\(d2) =")
+                            .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                            .monospacedDigit()
                             .foregroundColor(IsleTheme.parchment.opacity(0.85))
                         Text("\(total)")
-                            .font(.system(size: 15, weight: .black, design: .rounded))
+                            .font(.system(size: 17, weight: .black, design: .rounded))
                             .monospacedDigit()
-                            .foregroundColor(total == 7 ? Color(red: 1.0, green: 0.45, blue: 0.40) : ((total == 6 || total == 8) ? Color(red: 1.0, green: 0.72, blue: 0.35) : IsleTheme.goldAccent))
+                            .foregroundColor(isSeven ? .white : (isHot ? Color(red: 1.0, green: 0.74, blue: 0.35) : IsleTheme.goldAccent))
+                        if isSeven {
+                            Text("🏴‍☠️")
+                                .font(.system(size: 12))
+                        }
                     }
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(isSeven ? IsleTheme.crimsonAccent : Color.black.opacity(0.32)))
                 }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(IsleTheme.oakDark.opacity(0.92))
+                    .fill(IsleTheme.oakDark.opacity(0.93))
                     .overlay(
                         RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .strokeBorder(
-                                canRoll ? IsleTheme.goldAccent : IsleTheme.oakGoldTrim.opacity(0.55),
-                                lineWidth: canRoll ? 2.4 : 1.3
+                                isSeven ? IsleTheme.crimsonAccent : ((canRoll || isRolling) ? IsleTheme.goldAccent : IsleTheme.oakGoldTrim.opacity(0.6)),
+                                lineWidth: (canRoll || isRolling || isSeven) ? 2.4 : 1.4
                             )
                     )
-                    .shadow(color: canRoll ? IsleTheme.goldAccent.opacity(pulse ? 0.65 : 0.25) : .black.opacity(0.45), radius: canRoll ? 12 : 6, y: 3)
+                    .shadow(
+                        color: (canRoll || isRolling) ? IsleTheme.goldAccent.opacity(pulse || isRolling ? 0.65 : 0.25) : .black.opacity(0.45),
+                        radius: (canRoll || isRolling) ? 12 : 6,
+                        y: 3
+                    )
             )
             .scaleEffect(canRoll && pulse ? 1.05 : 1.0)
         }
@@ -337,165 +386,163 @@ public struct CatanDiceTrayWidget: View {
                 pulse = true
             }
         }
-    }
-}
-
-/// Catan Universe-style dramatic animated twin-dice roll showcase that tumbles and lands on the exact pips for every roll.
-public struct DiceRollStageOverlay: View {
-    @ObservedObject public var engine: GameEngine
-
-    @State private var isVisible: Bool = false
-    @State private var isRolling: Bool = false
-    @State private var displayD1: Int = 1
-    @State private var displayD2: Int = 6
-    @State private var spinAngle1: Double = 0
-    @State private var spinAngle2: Double = 0
-    @State private var bounceScale: CGFloat = 0.7
-    @State private var animTask: Task<Void, Never>? = nil
-
-    public var body: some View {
-        let lang = engine.language
-        let total = displayD1 + displayD2
-        let isSeven = !isRolling && total == 7
-        let isHot = !isRolling && (total == 6 || total == 8)
-        let roller: PlayerState? = {
-            if let rid = engine.lastRollPlayerId, engine.players.indices.contains(rid) {
-                return engine.players[rid]
-            }
-            return nil
-        }()
-
-        Group {
-            if isVisible {
-                VStack(spacing: 10) {
-                    if let roller {
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(roller.color.color)
-                                .frame(width: 10, height: 10)
-                                .overlay(Circle().strokeBorder(Color.white, lineWidth: 1))
-                            Text(isRolling
-                                 ? lang.t("\(roller.name) 掷骰中...", "\(roller.name) rolling...")
-                                 : lang.t("\(roller.name) 掷出了 \(total) 点", "\(roller.name) rolled \(total)"))
-                                .font(.system(.subheadline, design: .serif).weight(.heavy))
-                                .foregroundColor(IsleTheme.parchment)
-                        }
-                    }
-
-                    HStack(spacing: 18) {
-                        PipDieView(value: displayD1, size: 68, style: .ivory)
-                            .rotationEffect(.degrees(spinAngle1))
-                            .scaleEffect(bounceScale)
-
-                        PipDieView(value: displayD2, size: 68, style: .crimson)
-                            .rotationEffect(.degrees(spinAngle2))
-                            .scaleEffect(bounceScale)
-
-                        if !isRolling {
-                            VStack(spacing: 1) {
-                                Text("\(total)")
-                                    .font(.system(size: 32, weight: .black, design: .rounded))
-                                    .monospacedDigit()
-                                    .foregroundColor(isSeven ? .white : (isHot ? Color(red: 1.0, green: 0.78, blue: 0.35) : IsleTheme.goldAccent))
-                                Text(isSeven ? lang.t("🏴‍☠️ 海盗!", "🏴‍☠️ BANDIT!") : "\(displayD1) + \(displayD2)")
-                                    .font(.system(size: 11, weight: .heavy, design: .rounded))
-                                    .foregroundColor(isSeven ? IsleTheme.goldAccent : IsleTheme.parchment.opacity(0.88))
-                            }
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .background(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(isSeven ? IsleTheme.crimsonAccent : Color.black.opacity(0.35))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                            .strokeBorder(isSeven ? Color.white.opacity(0.75) : IsleTheme.oakGoldTrim.opacity(0.7), lineWidth: 1.5)
-                                    )
-                            )
-                            .transition(.scale.combined(with: .opacity))
-                        }
-                    }
-
-                    if !isRolling {
-                        if isSeven {
-                            Text(lang.t("手牌超过 7 张的玩家须弃半，随后移动海盗封锁地块！", "Players with >7 cards discard half, then move the Bandit!"))
-                                .font(.caption.weight(.bold))
-                                .foregroundColor(Color(red: 1.0, green: 0.85, blue: 0.75))
-                        } else if !engine.lastPayouts.isEmpty {
-                            HStack(spacing: 8) {
-                                ForEach(engine.lastPayouts.prefix(5)) { ev in
-                                    if engine.players.indices.contains(ev.playerId) {
-                                        let pl = engine.players[ev.playerId]
-                                        HStack(spacing: 3) {
-                                            Circle()
-                                                .fill(pl.color.color)
-                                                .frame(width: 8, height: 8)
-                                            Text("\(pl.name) +\(ev.amount)\(ev.resource.emoji)")
-                                                .font(.caption.weight(.bold))
-                                                .foregroundColor(.white)
-                                        }
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 3)
-                                        .background(Capsule().fill(ev.resource.cardColor.opacity(0.92)))
-                                    }
-                                }
-                            }
-                        } else {
-                            Text(lang.t("本轮无地块产出资源", "No resources produced this roll"))
-                                .font(.caption.weight(.semibold))
-                                .foregroundColor(IsleTheme.parchment.opacity(0.78))
-                        }
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
-                .background(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(IsleTheme.oakDark.opacity(0.94))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                                .strokeBorder(isSeven ? IsleTheme.crimsonAccent : IsleTheme.goldAccent, lineWidth: 2.2)
-                        )
-                        .shadow(color: .black.opacity(0.55), radius: 18, y: 8)
-                )
-                .transition(.scale(scale: 0.85).combined(with: .opacity))
-                .allowsHitTesting(false)
-            }
-        }
         .onChange(of: engine.diceRollEventId) { newId in
             guard newId > 0, let actual = engine.lastDice else { return }
             animTask?.cancel()
             animTask = Task { @MainActor in
-                withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
-                    isVisible = true
-                    isRolling = true
-                    bounceScale = 0.88
-                }
-                // Tumble through crisp random pip faces (~480ms)
+                isRolling = true
                 for step in 0..<7 {
                     guard !Task.isCancelled else { return }
                     displayD1 = Int.random(in: 1...6)
                     displayD2 = Int.random(in: 1...6)
-                    withAnimation(.easeOut(duration: 0.065)) {
-                        spinAngle1 = Double(step % 2 == 0 ? -18 : 16) + Double.random(in: -8...8)
-                        spinAngle2 = Double(step % 2 == 0 ? 20 : -15) + Double.random(in: -8...8)
-                        bounceScale = step % 2 == 0 ? 1.08 : 0.94
+                    withAnimation(.easeOut(duration: 0.06)) {
+                        spin1 = Double(step % 2 == 0 ? -22 : 18) + Double.random(in: -8...8)
+                        spin2 = Double(step % 2 == 0 ? 22 : -18) + Double.random(in: -8...8)
+                        rollScale = step % 2 == 0 ? 1.14 : 0.94
                     }
-                    try? await Task.sleep(nanoseconds: 68_000_000)
+                    try? await Task.sleep(nanoseconds: 66_000_000)
                 }
                 guard !Task.isCancelled else { return }
-                // Slam down onto exact rolled pip faces!
                 displayD1 = actual.0
                 displayD2 = actual.1
-                withAnimation(.spring(response: 0.30, dampingFraction: 0.58)) {
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.56)) {
                     isRolling = false
-                    spinAngle1 = -4
-                    spinAngle2 = 4
-                    bounceScale = 1.0
+                    spin1 = -3
+                    spin2 = 3
+                    rollScale = 1.0
                 }
-                try? await Task.sleep(nanoseconds: 2_300_000_000)
+            }
+        }
+    }
+}
+
+/// Slim, non-blocking top-edge ocean toast that clearly displays Robber Steals (WHO stole from WHOM) or Roll Payouts without ever covering the hex island!
+public struct TopOceanEventBanner: View {
+    @ObservedObject public var engine: GameEngine
+
+    @State private var showRobberToast: Bool = false
+    @State private var robberHideTask: Task<Void, Never>? = nil
+
+    public var body: some View {
+        let lang = engine.language
+
+        Group {
+            if showRobberToast,
+               let steal = engine.lastRobberSteal,
+               engine.players.indices.contains(steal.thiefId) {
+                let thief = engine.players[steal.thiefId]
+                HStack(spacing: 7) {
+                    Text("🏴‍☠️")
+                        .font(.system(size: 15))
+
+                    if let vid = steal.victimId, engine.players.indices.contains(vid) {
+                        let victim = engine.players[vid]
+                        let revealCard = (thief.isHuman || victim.isHuman)
+
+                        HStack(spacing: 4) {
+                            Circle().fill(thief.color.color).frame(width: 9, height: 9)
+                                .overlay(Circle().strokeBorder(Color.white, lineWidth: 1))
+                            Text(thief.name)
+                                .font(.caption.weight(.black))
+                                .foregroundColor(.white)
+                        }
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2.5)
+                        .background(Capsule().fill(Color.black.opacity(0.32)))
+
+                        Text(lang.t("从", "stole from"))
+                            .font(.caption.weight(.bold))
+                            .foregroundColor(Color(red: 1.0, green: 0.88, blue: 0.72))
+
+                        HStack(spacing: 4) {
+                            Circle().fill(victim.color.color).frame(width: 9, height: 9)
+                                .overlay(Circle().strokeBorder(Color.white, lineWidth: 1))
+                            Text(victim.name)
+                                .font(.caption.weight(.black))
+                                .foregroundColor(.white)
+                        }
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2.5)
+                        .background(Capsule().fill(Color.black.opacity(0.32)))
+
+                        Text(lang.t("抽走了", "→"))
+                            .font(.caption.weight(.bold))
+                            .foregroundColor(Color(red: 1.0, green: 0.88, blue: 0.72))
+
+                        if revealCard, let res = steal.stolenResource {
+                            Text("1 \(res.emoji)\(res.name(lang))")
+                                .font(.caption.weight(.black))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2.5)
+                                .background(Capsule().fill(res.cardColor).overlay(Capsule().strokeBorder(IsleTheme.goldAccent, lineWidth: 1)))
+                        } else {
+                            Text(lang.t("1 张 🃏暗牌", "1 🃏 Card"))
+                                .font(.caption.weight(.black))
+                                .foregroundColor(IsleTheme.inkDark)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2.5)
+                                .background(Capsule().fill(IsleTheme.goldAccent))
+                        }
+                    } else {
+                        HStack(spacing: 4) {
+                            Circle().fill(thief.color.color).frame(width: 9, height: 9)
+                                .overlay(Circle().strokeBorder(Color.white, lineWidth: 1))
+                            Text(lang.t("\(thief.name) 封锁了地块（无人可抽牌）", "\(thief.name) moved Bandit (no cards to steal)"))
+                                .font(.caption.weight(.bold))
+                                .foregroundColor(.white)
+                        }
+                    }
+                }
+                .padding(.horizontal, 13)
+                .padding(.vertical, 7)
+                .background(
+                    Capsule()
+                        .fill(LinearGradient(colors: [Color(red: 0.62, green: 0.14, blue: 0.12), Color(red: 0.38, green: 0.09, blue: 0.09)], startPoint: .leading, endPoint: .trailing))
+                        .overlay(Capsule().strokeBorder(IsleTheme.goldAccent, lineWidth: 1.8))
+                        .shadow(color: .black.opacity(0.45), radius: 8, y: 3)
+                )
+                .transition(.move(edge: .top).combined(with: .opacity))
+            } else if !engine.lastPayouts.isEmpty, let dice = engine.lastDice {
+                HStack(spacing: 8) {
+                    Text("🎲 \(dice.0 + dice.1)")
+                        .font(.caption.weight(.black))
+                        .foregroundColor(IsleTheme.goldAccent)
+                    ForEach(engine.lastPayouts.prefix(4)) { ev in
+                        if engine.players.indices.contains(ev.playerId) {
+                            HStack(spacing: 3) {
+                                Circle()
+                                    .fill(engine.players[ev.playerId].color.color)
+                                    .frame(width: 8, height: 8)
+                                Text("+\(ev.amount)\(ev.resource.emoji)")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundColor(IsleTheme.parchment)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(IsleTheme.oakDark.opacity(0.92)))
+                .overlay(Capsule().strokeBorder(IsleTheme.oakGoldTrim.opacity(0.75), lineWidth: 1.2))
+                .shadow(color: .black.opacity(0.35), radius: 5, y: 2)
+            }
+        }
+        .allowsHitTesting(false)
+        .onChange(of: engine.robberStealEventId) { newId in
+            guard newId > 0 else {
+                showRobberToast = false
+                return
+            }
+            robberHideTask?.cancel()
+            withAnimation(.spring(response: 0.28, dampingFraction: 0.72)) {
+                showRobberToast = true
+            }
+            robberHideTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 4_500_000_000)
                 guard !Task.isCancelled else { return }
                 withAnimation(.easeOut(duration: 0.28)) {
-                    isVisible = false
+                    showRobberToast = false
                 }
             }
         }
@@ -872,6 +919,24 @@ public struct PlayersScoreboardView: View {
 
                                 if isThinking {
                                     ProgressView().scaleEffect(0.55)
+                                }
+
+                                if let steal = engine.lastRobberSteal, steal.victimId != nil {
+                                    if steal.thiefId == player.id {
+                                        Text("+1🏴‍☠️")
+                                            .font(.system(size: 9, weight: .black, design: .rounded))
+                                            .foregroundColor(.white)
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 1)
+                                            .background(Capsule().fill(IsleTheme.emeraldAccent))
+                                    } else if steal.victimId == player.id {
+                                        Text("-1🏴‍☠️")
+                                            .font(.system(size: 9, weight: .black, design: .rounded))
+                                            .foregroundColor(.white)
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 1)
+                                            .background(Capsule().fill(IsleTheme.crimsonAccent))
+                                    }
                                 }
                             }
 

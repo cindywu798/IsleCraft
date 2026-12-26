@@ -119,20 +119,20 @@
   .pip-die.ivory .pip-dot.red-pip { background: #c42922; }
   .pip-die.crimson .pip-dot { background: #fcf3d6; box-shadow: 0 1px 2px rgba(0,0,0,0.4); }
 
-  /* Catan Universe Floating Bottom-Right Twin-Dice Coaster */
+  /* Catan Universe Floating Bottom-Right Twin-Dice Coaster (Tumbles IN PLACE — never blocks board!) */
   #diceTrayWidget {
     position: absolute;
-    right: 14px;
-    bottom: 14px;
+    right: 12px;
+    bottom: 12px;
     z-index: 18;
     display: none;
     flex-direction: column;
     align-items: center;
     gap: 5px;
-    padding: 9px 12px;
+    padding: 8px 12px;
     border-radius: 16px;
-    background: rgba(52, 34, 18, 0.92);
-    border: 1.6px solid rgba(204,155,92,0.6);
+    background: rgba(48, 31, 16, 0.93);
+    border: 1.6px solid rgba(204,155,92,0.62);
     box-shadow: 0 8px 22px rgba(0,0,0,0.48);
     cursor: default;
     transition: transform 0.16s, box-shadow 0.16s, border-color 0.16s;
@@ -142,10 +142,21 @@
     border: 2.4px solid #f2ba38;
     animation: diceTrayPulse 1.3s ease-in-out infinite;
   }
+  #diceTrayWidget.rolling {
+    border: 2.4px solid #f2ba38;
+    box-shadow: 0 8px 28px rgba(242,186,56,0.72);
+  }
+  #diceTrayWidget.seven {
+    border: 2.4px solid #e0463b;
+  }
   #diceTrayWidget.can-roll:hover { transform: scale(1.07); }
   @keyframes diceTrayPulse {
     0%, 100% { box-shadow: 0 6px 18px rgba(242,186,56,0.32); transform: scale(1); }
     50% { box-shadow: 0 8px 28px rgba(242,186,56,0.75); transform: scale(1.045); }
+  }
+  .dice-tray-roller {
+    display: flex; align-items: center; gap: 5px;
+    color: var(--parchment); font-size: 10.5px; font-weight: 800;
   }
   .dice-tray-pair { display: flex; align-items: center; gap: 8px; }
   .dice-tray-cta {
@@ -154,65 +165,68 @@
   }
   .dice-tray-sum {
     color: var(--parchment); font-size: 11px; font-weight: 800;
-    display: flex; align-items: center; gap: 4px;
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(0,0,0,0.32); padding: 2px 9px; border-radius: 999px;
   }
+  .dice-tray-sum.seven { background: #bf3b32; color: #fff; }
 
-  /* Catan Universe Animated Center Dice Roll Stage Overlay */
-  #diceStageOverlay {
+  /* Slim Non-Blocking Top-Edge Ocean Toast (Robber Steals & Roll Payouts — NEVER covers center hexes!) */
+  #topOceanToast {
     position: absolute;
     left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%) scale(0.86);
-    z-index: 25;
+    top: 10px;
+    transform: translateX(-50%) translateY(-8px);
+    z-index: 22;
     pointer-events: none;
     opacity: 0;
-    transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1.28, 0.36, 1);
-    background: rgba(46, 30, 16, 0.94);
-    border: 2.4px solid #f2ba38;
-    border-radius: 22px;
-    padding: 14px 22px;
-    box-shadow: 0 18px 46px rgba(0,0,0,0.62);
+    transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.22, 1.25, 0.36, 1);
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 10px;
-    min-width: 255px;
-    max-width: 92%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    max-width: 94%;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(46, 30, 16, 0.92);
+    border: 1.5px solid rgba(204,155,92,0.75);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.45);
+    color: var(--parchment);
+    font-size: 12px;
+    font-weight: 800;
   }
-  #diceStageOverlay.show {
+  #topOceanToast.show {
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1);
+    transform: translateX(-50%) translateY(0);
   }
-  #diceStageOverlay.seven { border-color: #e0463b; }
-  .dice-stage-head {
-    display: flex; align-items: center; gap: 7px;
-    color: var(--parchment); font-weight: 800; font-size: 13.5px;
+  #topOceanToast.robber {
+    background: linear-gradient(90deg, #9e241e, #611717);
+    border: 2px solid #f2ba38;
+    box-shadow: 0 10px 26px rgba(140, 24, 18, 0.58);
   }
-  .dice-stage-row {
-    display: flex; align-items: center; gap: 16px;
+  .toast-player-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(0,0,0,0.34); color: #fff; font-weight: 900; font-size: 12px;
   }
-  .dice-stage-sum {
-    background: rgba(0,0,0,0.36);
-    border: 1.5px solid rgba(204,155,92,0.72);
-    border-radius: 14px;
-    padding: 6px 14px;
-    text-align: center;
-    min-width: 68px;
-  }
-  .dice-stage-sum.seven {
-    background: #bf3b32; border-color: #fff;
-  }
-  .dice-stage-sum .num { font-size: 30px; font-weight: 900; line-height: 1.05; color: #f2ba38; }
-  .dice-stage-sum.hot .num { color: #ffad5c; }
-  .dice-stage-sum.seven .num { color: #fff; }
-  .dice-stage-sum .eq { font-size: 10.5px; font-weight: 800; color: rgba(246,239,224,0.88); }
-  .dice-stage-payouts {
-    display: flex; flex-wrap: wrap; justify-content: center; gap: 6px;
+  .toast-card-pill {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 8px; border-radius: 999px;
+    font-weight: 900; font-size: 12px; color: #fff;
+    border: 1px solid #f2ba38;
   }
   .payout-chip {
     display: inline-flex; align-items: center; gap: 4px;
     padding: 2px 8px; border-radius: 999px;
-    font-size: 11.5px; font-weight: 800; color: #fff;
+    font-size: 11px; font-weight: 800; color: #fff;
+  }
+  .steal-badge-gain {
+    background: var(--emerald); color: #fff; font-size: 9px; font-weight: 900;
+    padding: 1px 5px; border-radius: 999px;
+  }
+  .steal-badge-loss {
+    background: var(--crimson); color: #fff; font-size: 9px; font-weight: 900;
+    padding: 1px 5px; border-radius: 999px;
   }
   .btn {
     border: 1.2px solid rgba(204,155,92,0.75);
@@ -589,24 +603,14 @@
     <div class="board-frame">
       <canvas id="boardCanvas"></canvas>
 
-      <!-- Catan Universe Persistent Bottom-Right Twin-Dice Coaster -->
+      <!-- Slim Non-Blocking Top-Edge Ocean Toast (Robber Steals & Roll Payouts) -->
+      <div id="topOceanToast"></div>
+
+      <!-- Catan Universe Persistent Bottom-Right Twin-Dice Coaster (tumbles in-place!) -->
       <div id="diceTrayWidget" onclick="onDiceTrayClick()">
+        <div class="dice-tray-roller" id="diceTrayRoller"></div>
         <div class="dice-tray-pair" id="diceTrayPair"></div>
         <div id="diceTrayLabel"></div>
-      </div>
-
-      <!-- Catan Universe Live Animated Center Dice Roll Showcase -->
-      <div id="diceStageOverlay">
-        <div class="dice-stage-head" id="diceStageHead"></div>
-        <div class="dice-stage-row">
-          <div id="diceStageDie1"></div>
-          <div id="diceStageDie2"></div>
-          <div class="dice-stage-sum" id="diceStageSumBox" style="display:none;">
-            <div class="num" id="diceStageSumNum">8</div>
-            <div class="eq" id="diceStageSumEq">3 + 5</div>
-          </div>
-        </div>
-        <div class="dice-stage-payouts" id="diceStagePayouts"></div>
       </div>
     </div>
     <div class="dock">
@@ -746,6 +750,15 @@
       </div>
       <button class="btn btn-green" style="width:100%;justify-content:center;padding:9px 14px;font-size:13px;" onclick="executeBankTradeTap()" id="bankExecBtn">⚓ 立即兑换</button>
     </div>
+  </div>
+</div>
+
+<!-- Robber Rival Victim Chooser Modal -->
+<div class="modal-backdrop" id="robberVictimModal">
+  <div class="modal" style="max-width:400px;">
+    <h3 id="robberVictimTitle" style="margin:0 0 8px;">🏴‍☠️ 选择要抽取手牌的对手</h3>
+    <div id="robberVictimSub" style="font-size:12px;color:var(--muted);margin-bottom:10px;"></div>
+    <div id="robberVictimList" style="display:flex;flex-direction:column;gap:8px;"></div>
   </div>
 </div>
 
@@ -992,10 +1005,12 @@ function startMatchWithConfig() {
     robberHex: board.desertId,
     buildings: {}, roads: {},
     longestHolder: null, largestHolder: null,
-    buildMode: null, lastDice: null, lastHexPayouts: {}, targetVP: 10,
+    buildMode: null, lastDice: null, lastRollPlayerId: null, lastHexPayouts: {}, lastRobberSteal: null, targetVP: 10,
     feed: []
   };
-  hideDiceStageImmediate();
+  resetDiceAndToastTimers();
+  const rvm = document.getElementById('robberVictimModal');
+  if (rvm) rvm.classList.remove('open');
 
   addFeed(
     null,
@@ -1205,9 +1220,10 @@ function placeSetupRoad(eid) {
   scheduleAI();
 }
 
-// MARK: - Catan Universe Style 3x3 Pip Dice & Live Animated Roll Stage
+// MARK: - Catan Universe Style In-Corner 3x3 Pip Dice & Non-Blocking Top Ocean Toast
 let diceRollInterval = null;
-let diceHideTimer = null;
+let toastHideTimer = null;
+let isDiceRolling = false;
 
 function hasPip(val, r, c) {
   if (val === 1) return r === 1 && c === 1;
@@ -1236,11 +1252,14 @@ function makePipDieHTML(val, size, style, rotDeg) {
   return `<div class="pip-die ${style}" style="width:${size}px;height:${size}px;padding:${pad}px;${rotStyle}">${cells}</div>`;
 }
 
-function hideDiceStageImmediate() {
+function resetDiceAndToastTimers() {
   if (diceRollInterval) { clearInterval(diceRollInterval); diceRollInterval = null; }
-  if (diceHideTimer) { clearTimeout(diceHideTimer); diceHideTimer = null; }
-  const el = document.getElementById('diceStageOverlay');
-  if (el) el.classList.remove('show', 'seven');
+  if (toastHideTimer) { clearTimeout(toastHideTimer); toastHideTimer = null; }
+  isDiceRolling = false;
+  const el = document.getElementById('topOceanToast');
+  if (el) el.classList.remove('show', 'robber');
+  const tray = document.getElementById('diceTrayWidget');
+  if (tray) tray.classList.remove('rolling', 'seven');
 }
 
 function playWoodDiceSound() {
@@ -1265,65 +1284,107 @@ function playWoodDiceSound() {
   } catch (e) {}
 }
 
-function triggerDiceRollOverlay(roller, d1, d2, payoutsList) {
-  hideDiceStageImmediate();
-  const overlay = document.getElementById('diceStageOverlay');
-  const headEl = document.getElementById('diceStageHead');
-  const die1El = document.getElementById('diceStageDie1');
-  const die2El = document.getElementById('diceStageDie2');
-  const sumBox = document.getElementById('diceStageSumBox');
-  const sumNum = document.getElementById('diceStageSumNum');
-  const sumEq = document.getElementById('diceStageSumEq');
-  const payoutsEl = document.getElementById('diceStagePayouts');
+function showTopOceanToast(html, isRobber, durationMs) {
+  if (toastHideTimer) { clearTimeout(toastHideTimer); toastHideTimer = null; }
+  const toast = document.getElementById('topOceanToast');
+  if (!toast) return;
+  toast.innerHTML = html;
+  toast.classList.toggle('robber', !!isRobber);
+  toast.classList.add('show');
+  if (durationMs > 0) {
+    toastHideTimer = setTimeout(() => {
+      toast.classList.remove('show');
+    }, durationMs);
+  }
+}
 
+function animateCornerDiceAndToast(roller, d1, d2, payoutsList) {
+  if (diceRollInterval) { clearInterval(diceRollInterval); diceRollInterval = null; }
+  isDiceRolling = true;
+
+  const trayEl = document.getElementById('diceTrayWidget');
+  const rollerEl = document.getElementById('diceTrayRoller');
+  const pairEl = document.getElementById('diceTrayPair');
+  const labelEl = document.getElementById('diceTrayLabel');
   const sum = d1 + d2;
-  headEl.innerHTML = `<span class="dot" style="background:${roller.color};width:10px;height:10px"></span><span>${roller.name} ${t('掷骰中...','rolling dice...')}</span>`;
-  sumBox.style.display = 'none';
-  payoutsEl.innerHTML = '';
-  overlay.classList.remove('seven');
-  overlay.classList.add('show');
+
+  trayEl.style.display = 'flex';
+  trayEl.classList.remove('can-roll', 'seven');
+  trayEl.classList.add('rolling');
+  rollerEl.innerHTML = `<span class="dot" style="background:${roller.color};width:8px;height:8px"></span><span>${roller.name} ${t('掷骰...','rolling...')}</span>`;
+  labelEl.innerHTML = `<span style="color:#f2ba38;font-size:10.5px;font-weight:900">${t('翻滚中...','Rolling...')}</span>`;
 
   let step = 0;
   const tumble = () => {
     const r1 = 1 + Math.floor(Math.random() * 6);
     const r2 = 1 + Math.floor(Math.random() * 6);
-    const a1 = (step % 2 === 0 ? -18 : 16) + Math.round((Math.random() - 0.5) * 14);
-    const a2 = (step % 2 === 0 ? 20 : -15) + Math.round((Math.random() - 0.5) * 14);
-    die1El.innerHTML = makePipDieHTML(r1, 70, 'ivory', a1);
-    die2El.innerHTML = makePipDieHTML(r2, 70, 'crimson', a2);
+    const a1 = (step % 2 === 0 ? -22 : 18) + Math.round((Math.random() - 0.5) * 14);
+    const a2 = (step % 2 === 0 ? 22 : -18) + Math.round((Math.random() - 0.5) * 14);
+    pairEl.innerHTML = makePipDieHTML(r1, 46, 'ivory', a1) + makePipDieHTML(r2, 46, 'crimson', a2);
     step++;
     if (step >= 7) {
       clearInterval(diceRollInterval);
       diceRollInterval = null;
-      // Land cleanly on exact rolled pip faces!
-      die1El.innerHTML = makePipDieHTML(d1, 70, 'ivory', -4);
-      die2El.innerHTML = makePipDieHTML(d2, 70, 'crimson', 4);
-      headEl.innerHTML = `<span class="dot" style="background:${roller.color};width:10px;height:10px"></span><span>${roller.name} ${t(`掷出了 ${sum} 点`, `rolled ${sum}`)}</span>`;
+      isDiceRolling = false;
+      trayEl.classList.remove('rolling');
+      if (sum === 7) trayEl.classList.add('seven');
 
-      sumBox.style.display = 'block';
-      sumBox.className = 'dice-stage-sum' + (sum === 7 ? ' seven' : (sum === 6 || sum === 8 ? ' hot' : ''));
-      sumNum.textContent = sum;
-      sumEq.textContent = sum === 7 ? t('🏴‍☠️ 海盗!', '🏴‍☠️ BANDIT!') : `${d1} + ${d2}`;
-      if (sum === 7) overlay.classList.add('seven');
+      // Land cleanly in the bottom-right corner coaster (ZERO obstruction of the hex island!)
+      rollerEl.innerHTML = `<span class="dot" style="background:${roller.color};width:8px;height:8px"></span><span>${roller.name}</span>`;
+      pairEl.innerHTML = makePipDieHTML(d1, 46, 'ivory', -3) + makePipDieHTML(d2, 46, 'crimson', 3);
+      const sumCol = sum === 7 ? '#fff' : ((sum === 6 || sum === 8) ? '#ffad5c' : '#f2ba38');
+      labelEl.innerHTML = `<div class="dice-tray-sum ${sum===7?'seven':''}"><span>${d1}+${d2} =</span><strong style="font-size:16px;color:${sumCol}">${sum}</strong>${sum===7?'<span>🏴‍☠️</span>':''}</div>`;
 
+      // Compact slim top-edge ocean toast (never touches the hexes)
       if (sum === 7) {
-        payoutsEl.innerHTML = `<span style="font-size:11.5px;font-weight:700;color:#ffd4c4">${t('超 7 张手牌须弃半，随后移动海盗封锁地块！','>7 cards discard half — move the Bandit!')}</span>`;
+        showTopOceanToast(
+          `<span>🏴‍☠️</span><span class="toast-player-pill"><span class="dot" style="background:${roller.color};width:8px;height:8px"></span>${roller.name}</span><span>${t('掷出 7 点！海盗出没，超7张弃半！','rolled 7! Bandit stirs — >7 discard half!')}</span>`,
+          true,
+          2800
+        );
       } else if (payoutsList.length) {
-        payoutsEl.innerHTML = payoutsList.slice(0, 6).map(ev =>
+        const chips = payoutsList.slice(0, 5).map(ev =>
           `<span class="payout-chip" style="background:${RES_META[ev.res].color}"><span class="dot" style="background:${ev.color};width:7px;height:7px"></span>${ev.name} +${ev.amt}${RES_META[ev.res].emoji}</span>`
         ).join('');
+        showTopOceanToast(`<span style="color:#f2ba38">🎲 ${sum} (${d1}+${d2})</span>${chips}`, false, 3000);
       } else {
-        payoutsEl.innerHTML = `<span style="font-size:11.5px;font-weight:700;color:rgba(246,239,224,0.8)">${t('本轮无地块产出资源','No resources produced this roll')}</span>`;
+        showTopOceanToast(`<span style="color:#f2ba38">🎲 ${sum} (${d1}+${d2})</span><span style="opacity:0.85">${t('本轮无地块产出','No resources yielded')}</span>`, false, 2000);
       }
-
-      diceHideTimer = setTimeout(() => {
-        overlay.classList.remove('show');
-      }, 2200);
     }
   };
 
   tumble();
-  diceRollInterval = setInterval(tumble, 72);
+  diceRollInterval = setInterval(tumble, 68);
+}
+
+function showRobberStealToast(steal) {
+  const thief = G.players[steal.thiefId];
+  if (!thief) return;
+  if (steal.victimId !== null && steal.victimId !== undefined) {
+    const victim = G.players[steal.victimId];
+    const reveal = (!thief.isAI || !victim.isAI);
+    const cardHTML = (reveal && steal.res)
+      ? `<span class="toast-card-pill" style="background:${RES_META[steal.res].color}">1 ${RES_META[steal.res].emoji}${RES_META[steal.res][lang]}</span>`
+      : `<span class="toast-card-pill" style="background:#f2ba38;color:#26180c">${t('1 张 🃏暗牌','1 🃏 Card')}</span>`;
+    showTopOceanToast(
+      `<span>🏴‍☠️</span>` +
+      `<span class="toast-player-pill"><span class="dot" style="background:${thief.color};width:8px;height:8px"></span>${thief.name}</span>` +
+      `<span style="color:#ffe2be">${t('从','stole from')}</span>` +
+      `<span class="toast-player-pill"><span class="dot" style="background:${victim.color};width:8px;height:8px"></span>${victim.name}</span>` +
+      `<span style="color:#ffe2be">${t('抽走了','→')}</span>` +
+      cardHTML,
+      true,
+      4600
+    );
+  } else {
+    showTopOceanToast(
+      `<span>🏴‍☠️</span>` +
+      `<span class="toast-player-pill"><span class="dot" style="background:${thief.color};width:8px;height:8px"></span>${thief.name}</span>` +
+      `<span>${t('封锁了地块（无人可抽牌）','moved Bandit (no rival cards to steal)')}</span>`,
+      true,
+      3000
+    );
+  }
 }
 
 function onDiceTrayClick() {
@@ -1335,9 +1396,11 @@ function onDiceTrayClick() {
 function rollDice() {
   if (G.phase !== 'preRoll') return;
   const d1 = 1 + Math.floor(Math.random()*6), d2 = 1 + Math.floor(Math.random()*6), sum = d1 + d2;
-  G.lastDice = [d1, d2];
-  G.lastHexPayouts = {};
   const p = G.players[G.cur];
+  G.lastDice = [d1, d2];
+  G.lastRollPlayerId = p.id;
+  G.lastHexPayouts = {};
+  G.lastRobberSteal = null;
   playWoodDiceSound();
 
   let payoutsList = [];
@@ -1372,10 +1435,57 @@ function rollDice() {
     addFeed(p.id, p.name, p.color, t(`掷出 ${sum} 点（${d1}+${d2}）：${notes.length?notes.join(' · '):'本轮无产出'}`, `Rolled ${sum} (${d1}+${d2}): ${notes.length?notes.join(' · '):'No yield'}`), false, null);
     G.phase = 'main';
   }
-  triggerDiceRollOverlay(p, d1, d2, payoutsList);
+  animateCornerDiceAndToast(p, d1, d2, payoutsList);
   renderAll();
-  // Give user a clear beat (~1.25s) to watch AI dice settle before AI builds/passes!
+  // Give user a clear beat (~1.25s) to watch AI dice settle in the corner before AI builds/passes!
   scheduleAI(p.isAI ? (includeHuman ? 1280 : 750) : null);
+}
+
+let pendingRobberHexId = null;
+
+function openRobberVictimModal(victims, hid) {
+  pendingRobberHexId = hid;
+  document.getElementById('robberVictimTitle').textContent = t('🏴‍☠️ 选择要抽取资源牌的对手', '🏴‍☠️ Choose a Rival to Steal From');
+  document.getElementById('robberVictimSub').textContent = t('该地块旁有多位持牌对手，点击其中一位随机抽取 1 张手牌：', 'Multiple rivals border this hex. Pick one to steal 1 random card:');
+  document.getElementById('robberVictimList').innerHTML = victims.map(vid => {
+    const v = G.players[vid];
+    return `<button class="btn" style="justify-content:space-between;padding:10px 12px;width:100%;background:var(--parchment-warm);color:var(--ink);border-color:${v.color}" onclick="chooseRobberVictim(${vid})">
+      <span style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${v.color};width:11px;height:11px"></span><strong>${v.avatar} ${v.name}</strong></span>
+      <span style="font-size:12px;font-weight:800">🃏 ${totalCards(v)} ${t('张牌','cards')} · ${visibleVP(v.id)} VP</span>
+    </button>`;
+  }).join('');
+  document.getElementById('robberVictimModal').classList.add('open');
+}
+
+function chooseRobberVictim(victimId) {
+  document.getElementById('robberVictimModal').classList.remove('open');
+  executeRobberSteal(G.cur, victimId, pendingRobberHexId);
+}
+
+function executeRobberSteal(thiefId, victimId, hid) {
+  const p = G.players[thiefId];
+  const vic = G.players[victimId];
+  const pool = RES_LIST.flatMap(r => Array(vic.res[r]).fill(r));
+  if (!pool.length) {
+    G.lastRobberSteal = { thiefId, victimId: null, res: null, hid };
+    showRobberStealToast(G.lastRobberSteal);
+  } else {
+    const stolen = pool[Math.floor(Math.random()*pool.length)];
+    vic.res[stolen]--; p.res[stolen]++;
+    G.lastRobberSteal = { thiefId, victimId, res: stolen, hid };
+    const reveal = (!p.isAI || !vic.isAI);
+    const cardLabel = reveal ? `1 张 ${RES_META[stolen].emoji}${RES_META[stolen][lang]}` : t('1 张 🃏暗牌', '1 🃏 card');
+    addFeed(
+      p.id, p.name, p.color,
+      t(`🏴‍☠️ ${p.name} 从 ${vic.name} 手中抽走了 ${cardLabel}！`, `🏴‍☠️ ${p.name} stole ${reveal ? `1 ${RES_META[stolen].emoji}${RES_META[stolen].en}` : '1 🃏 card'} from ${vic.name}!`),
+      false, null
+    );
+    showRobberStealToast(G.lastRobberSteal);
+  }
+  G.phase = 'main';
+  renderAll();
+  // Give a clear pause after AI steals so user reads WHO stole from WHOM!
+  scheduleAI(p.isAI ? (includeHuman ? 1200 : 750) : null);
 }
 
 function moveRobber(hid) {
@@ -1383,16 +1493,24 @@ function moveRobber(hid) {
   G.robberHex = hid;
   const p = G.players[G.cur];
   const victims = [...new Set(G.board.hexes[hid].verts.map(v=>G.buildings[v]).filter(b=>b && b.pid!==p.id && totalCards(G.players[b.pid])>0).map(b=>b.pid))];
-  if (victims.length) {
-    const vic = G.players[victims[0]];
-    const pool = RES_LIST.flatMap(r => Array(vic.res[r]).fill(r));
-    const stolen = pool[Math.floor(Math.random()*pool.length)];
-    vic.res[stolen]--; p.res[stolen]++;
-    addFeed(p.id, p.name, p.color, t(`海盗封锁地块 #${hid} 并从 ${vic.name} 夺走 1 张牌！`, `Moved Bandit to #${hid}, stole 1 card from ${vic.name}!`), false, null);
+
+  if (victims.length === 0) {
+    G.lastRobberSteal = { thiefId: p.id, victimId: null, res: null, hid };
+    addFeed(p.id, p.name, p.color, t(`🏴‍☠️ ${p.name} 将海盗移至地块 #${hid}（周边无人可抽牌）。`, `🏴‍☠️ ${p.name} moved Bandit to hex #${hid} (no rival cards to steal).`), false, null);
+    showRobberStealToast(G.lastRobberSteal);
+    G.phase = 'main';
+    renderAll();
+    scheduleAI();
+  } else if (victims.length === 1) {
+    executeRobberSteal(p.id, victims[0], hid);
+  } else if (!p.isAI) {
+    renderAll();
+    openRobberVictimModal(victims, hid);
+  } else {
+    // AI picks highest-VP bordering rival!
+    const chosen = victims.sort((a,b) => visibleVP(b) - visibleVP(a))[0];
+    executeRobberSteal(p.id, chosen, hid);
   }
-  G.phase = 'main';
-  renderAll();
-  scheduleAI();
 }
 
 function setBuildMode(m) { G.buildMode = G.buildMode === m ? null : m; renderAll(); }
@@ -1851,26 +1969,33 @@ function renderAll() {
     document.getElementById('diceBox').style.display = 'none';
   }
 
-  // Catan Universe Persistent Bottom-Right Twin-Dice Coaster
+  // Catan Universe Persistent Bottom-Right Twin-Dice Coaster (tumbles in-place; never blocks center board!)
   const inSetup = (G.phase === 'setupSettlement' || G.phase === 'setupRoad');
   const trayEl = document.getElementById('diceTrayWidget');
   if (!inSetup) {
-    const canHumanRoll = (G.phase === 'preRoll' && !p.isAI);
-    const d1 = G.lastDice ? G.lastDice[0] : 3;
-    const d2 = G.lastDice ? G.lastDice[1] : 4;
     trayEl.style.display = 'flex';
-    trayEl.classList.toggle('can-roll', canHumanRoll);
-    document.getElementById('diceTrayPair').innerHTML =
-      makePipDieHTML(d1, 42, 'ivory', canHumanRoll ? -6 : -3) +
-      makePipDieHTML(d2, 42, 'crimson', canHumanRoll ? 6 : 3);
-    if (canHumanRoll) {
-      document.getElementById('diceTrayLabel').innerHTML = `<div class="dice-tray-cta">🎲 ${t('点此掷骰','TAP TO ROLL')}</div>`;
-    } else if (G.lastDice) {
-      const s = d1 + d2;
-      const col = s === 7 ? '#ff7066' : ((s === 6 || s === 8) ? '#ffad5c' : '#f2ba38');
-      document.getElementById('diceTrayLabel').innerHTML = `<div class="dice-tray-sum"><span>${t('点数','Roll')}</span><strong style="font-size:15px;color:${col}">${s}</strong></div>`;
-    } else {
-      document.getElementById('diceTrayLabel').innerHTML = '';
+    if (!isDiceRolling) {
+      const canHumanRoll = (G.phase === 'preRoll' && !p.isAI);
+      const d1 = G.lastDice ? G.lastDice[0] : 3;
+      const d2 = G.lastDice ? G.lastDice[1] : 4;
+      const s = G.lastDice ? (d1 + d2) : null;
+      const rollerP = (G.lastRollPlayerId !== null && G.players[G.lastRollPlayerId]) ? G.players[G.lastRollPlayerId] : null;
+      trayEl.classList.toggle('can-roll', canHumanRoll);
+      trayEl.classList.toggle('seven', !canHumanRoll && s === 7);
+      document.getElementById('diceTrayRoller').innerHTML = (rollerP && G.lastDice && !canHumanRoll)
+        ? `<span class="dot" style="background:${rollerP.color};width:8px;height:8px"></span><span>${rollerP.name}</span>`
+        : '';
+      document.getElementById('diceTrayPair').innerHTML =
+        makePipDieHTML(d1, 46, 'ivory', canHumanRoll ? -6 : -3) +
+        makePipDieHTML(d2, 46, 'crimson', canHumanRoll ? 6 : 3);
+      if (canHumanRoll) {
+        document.getElementById('diceTrayLabel').innerHTML = `<div class="dice-tray-cta">🎲 ${t('点此掷骰','TAP TO ROLL')}</div>`;
+      } else if (s !== null) {
+        const col = s === 7 ? '#fff' : ((s === 6 || s === 8) ? '#ffad5c' : '#f2ba38');
+        document.getElementById('diceTrayLabel').innerHTML = `<div class="dice-tray-sum ${s===7?'seven':''}"><span>${d1}+${d2} =</span><strong style="font-size:16px;color:${col}">${s}</strong>${s===7?'<span>🏴‍☠️</span>':''}</div>`;
+      } else {
+        document.getElementById('diceTrayLabel').innerHTML = '';
+      }
     }
   } else {
     trayEl.style.display = 'none';
@@ -1958,6 +2083,11 @@ function renderAll() {
     const isHot = vp >= G.targetVP - 2;
     const pct = Math.min(100, Math.max(4, Math.round(vp / G.targetVP * 100)));
     const badgeBg = pl.badge==='LLM' ? 'var(--violet)' : (pl.badge==='YOU' ? 'var(--emerald)' : 'var(--oak-mid)');
+    let stealTag = '';
+    if (G.lastRobberSteal && G.lastRobberSteal.victimId !== null && G.lastRobberSteal.victimId !== undefined) {
+      if (G.lastRobberSteal.thiefId === pl.id) stealTag = ` <span class="steal-badge-gain">+1🏴‍☠️</span>`;
+      else if (G.lastRobberSteal.victimId === pl.id) stealTag = ` <span class="steal-badge-loss">-1🏴‍☠️</span>`;
+    }
 
     const card = document.createElement('div');
     card.className = 'player-card' + (pl.id===G.cur ? ' active' : '');
@@ -1965,7 +2095,7 @@ function renderAll() {
       <div class="player-top">
         <div class="avatar" style="background:${pl.color}">${pl.avatar}${isLeader?'<span class="crown-pin">👑</span>':''}</div>
         <div class="p-info">
-          <div class="p-name">${pl.name} <span class="badge" style="background:${badgeBg}">${pl.badge}</span></div>
+          <div class="p-name">${pl.name} <span class="badge" style="background:${badgeBg}">${pl.badge}</span>${stealTag}</div>
           <div class="p-stats">🏠${pl.sett} 🏰${pl.city} 🛤️${pl.longest}${G.longestHolder===pl.id?'👑':''} 🛡️${pl.knights}${G.largestHolder===pl.id?'👑':''}</div>
         </div>
         <div class="cards-box ${tcRisk?'risk':''}">

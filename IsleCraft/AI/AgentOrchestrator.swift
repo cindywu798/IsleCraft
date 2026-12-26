@@ -309,8 +309,14 @@ public final class AgentOrchestrator: ObservableObject {
             _ = engine.submitDiscard(playerId: actorId, cards: cards)
         case .moveRobber(let hid):
             _ = engine.moveRobber(to: hid)
+            if engine.lastRobberSteal != nil {
+                let robberPauseNs: UInt64 = engine.agentSpeed == .fast ? 500_000_000 : 1_100_000_000
+                try? await Task.sleep(nanoseconds: robberPauseNs)
+            }
         case .stealFrom(let vid):
             _ = engine.stealResource(from: vid)
+            let robberPauseNs: UInt64 = engine.agentSpeed == .fast ? 500_000_000 : 1_100_000_000
+            try? await Task.sleep(nanoseconds: robberPauseNs)
         case .buildCity(let vid):
             consecutiveMainActionsThisTurn += 1
             _ = engine.buildCity(vertexId: vid)
