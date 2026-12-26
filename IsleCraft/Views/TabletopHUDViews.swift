@@ -208,6 +208,7 @@ public struct BottomHandActionDock: View {
     public var onOpenTrade: () -> Void
     public var onOpenDevCards: () -> Void
     public var onEndTurn: () -> Void
+    public var onHoverChange: ((HoverTooltipInfo?) -> Void)? = nil
 
     /// Shows the currently active human player's hand, or falls back to the first human (or active AI in spectator mode).
     private var inspectedPlayer: PlayerState? {
@@ -224,8 +225,8 @@ public struct BottomHandActionDock: View {
 
             VStack(spacing: 10) {
                 HStack(spacing: 10) {
-                    // Hand Owner Badge + Resource Cards
-                    HStack(spacing: 6) {
+                    // Hand Owner Badge + Vivid Color-Coded Resource Cards
+                    HStack(spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 5) {
                                 Circle()
@@ -242,13 +243,16 @@ public struct BottomHandActionDock: View {
                         }
                         .frame(width: 82, alignment: .leading)
 
-                        HStack(spacing: 5) {
+                        HStack(spacing: 8) {
                             ForEach(ResourceType.allCases) { res in
                                 ResourceCardChip(
                                     resource: res,
                                     count: player.count(of: res),
                                     language: lang,
-                                    compact: false
+                                    tradeRate: engine.bestBankTradeRate(for: player.id, giving: res),
+                                    productionPips: engine.expectedPips(for: player.id, resource: res),
+                                    compact: false,
+                                    onHoverChange: onHoverChange
                                 )
                             }
                         }
@@ -283,7 +287,9 @@ public struct BottomHandActionDock: View {
                                 mode: .road,
                                 emoji: "🛤️",
                                 title: lang.t("修路", "Road"),
-                                cost: "🌲🧱",
+                                cost: BuildCost.road,
+                                effect: lang.t("连接据点；≥5 条可夺最长商道 (+2 VP)", "Connects sites; ≥5 claims Longest Route (+2 VP)"),
+                                player: player,
                                 enabled: player.canAfford(BuildCost.road) && !engine.legalRoadEdges(for: player.id).isEmpty
                             )
 
@@ -291,7 +297,9 @@ public struct BottomHandActionDock: View {
                                 mode: .settlement,
                                 emoji: "🏠",
                                 title: lang.t("建据点", "Outpost"),
-                                cost: "🌲🧱🐑🌾",
+                                cost: BuildCost.settlement,
+                                effect: lang.t("+1 VP，每次匹配骰点产 1 张资源", "+1 VP, yields 1 resource per matching roll"),
+                                player: player,
                                 enabled: player.canAfford(BuildCost.settlement) && !engine.legalSettlementVertices(for: player.id).isEmpty
                             )
 
@@ -299,19 +307,19 @@ public struct BottomHandActionDock: View {
                                 mode: .city,
                                 emoji: "🏰",
                                 title: lang.t("升城堡", "Citadel"),
-                                cost: "🌾🌾⛰️⛰️⛰️",
+                                cost: BuildCost.city,
+                                effect: lang.t("升级己方据点，+1 VP 且产出翻倍", "Upgrades your Outpost (+1 VP & 2× yield)"),
+                                player: player,
                                 enabled: player.canAfford(BuildCost.city) && !engine.legalCityVertices(for: player.id).isEmpty
                             )
 
                             Button {
                                 _ = engine.buyDevCard()
                             } label: {
-                                VStack(spacing: 1) {
-                                    Text("📜 \(lang.t("购进步卡", "Buy Card"))")
+                                VStack(spacing: 3) {
+                                    Text("📜 \(lang.t("购进步卡", "Buy Card")) (\(engine.devDeck.count))")
                                         .font(.caption.weight(.bold))
-                                    Text("🐑🌾⛰️ (\(engine.devDeck.count))")
-                                        .font(.system(size: 10))
-                                        .opacity(0.9)
+                                    CostPillsRow(cost: BuildCost.devCard)
                                 }
                             }
                             .buttonStyle(OakButtonStyle(
@@ -319,9 +327,18 @@ public struct BottomHandActionDock: View {
                                 isDisabled: !player.canAfford(BuildCost.devCard) || engine.devDeck.isEmpty
                             ))
                             .disabled(!player.canAfford(BuildCost.devCard) || engine.devDeck.isEmpty)
+                            .onHover { hovering in
+                                onHoverChange?(hovering ? buildCostTooltip(
+                                    icon: "📜",
+                                    title: lang.t("购买进步卡（余 \(engine.devDeck.count) 张）", "Buy Progress Card (\(engine.devDeck.count) left)"),
+                                    cost: BuildCost.devCard,
+                                    effect: lang.t("随机获得卫兵、隐藏胜利点、拓路令、丰年恩赐或独占卡", "Draw Guard, hidden VP, Road Charter, Harvest Bounty, or Trade Decree"),
+                                    player: player
+                                ) : nil)
+                            }
 
                             Button(action: onOpenTrade) {
-                                VStack(spacing: 1) {
+                                VStack(spacing: 2) {
                                     Text("⚖️ \(lang.t("交易/谈判", "Trade & Agents"))")
                                         .font(.caption.weight(.bold))
                                     Text(lang.t("港口 / AI 砍价", "Harbor / Negotiate"))
@@ -332,7 +349,7 @@ public struct BottomHandActionDock: View {
                             .buttonStyle(OakButtonStyle(tint: IsleTheme.emeraldAccent))
 
                             Button(action: onOpenDevCards) {
-                                VStack(spacing: 1) {
+                                VStack(spacing: 2) {
                                     Text("🃏 \(lang.t("进步卡", "Cards")) (\(player.unplayedDevCards.count))")
                                         .font(.caption.weight(.bold))
                                     Text(lang.t("查看 / 打出", "View / Play"))
@@ -405,19 +422,19 @@ public struct BottomHandActionDock: View {
         mode: BuildToolMode,
         emoji: String,
         title: String,
-        cost: String,
+        cost: [ResourceType: Int],
+        effect: String,
+        player: PlayerState,
         enabled: Bool
     ) -> some View {
         let isSelected = (engine.buildToolMode == mode)
         return Button {
             engine.buildToolMode = isSelected ? .none : mode
         } label: {
-            VStack(spacing: 1) {
+            VStack(spacing: 3) {
                 Text("\(emoji) \(title)")
                     .font(.caption.weight(.bold))
-                Text(cost)
-                    .font(.system(size: 10))
-                    .opacity(0.92)
+                CostPillsRow(cost: cost)
             }
         }
         .buttonStyle(OakButtonStyle(
@@ -426,6 +443,33 @@ public struct BottomHandActionDock: View {
             isDisabled: !enabled
         ))
         .disabled(!enabled)
+        .onHover { hovering in
+            onHoverChange?(hovering ? buildCostTooltip(icon: emoji, title: title, cost: cost, effect: effect, player: player) : nil)
+        }
+    }
+
+    private func buildCostTooltip(
+        icon: String,
+        title: String,
+        cost: [ResourceType: Int],
+        effect: String,
+        player: PlayerState
+    ) -> HoverTooltipInfo {
+        let lang = engine.language
+        let parts = ResourceType.allCases.compactMap { res -> String? in
+            guard let req = cost[res], req > 0 else { return nil }
+            let have = player.count(of: res)
+            let ok = have >= req ? "✓" : "(\(lang.t("缺", "need")) \(req - have))"
+            return "\(res.emoji)\(res.name(lang))×\(req) \(ok)"
+        }
+        let affordable = player.canAfford(cost)
+        return HoverTooltipInfo(
+            icon: icon,
+            title: title,
+            subtitle: parts.joined(separator: "  "),
+            detail: effect,
+            accentColor: affordable ? IsleTheme.emeraldAccent : IsleTheme.oakMid
+        )
     }
 }
 

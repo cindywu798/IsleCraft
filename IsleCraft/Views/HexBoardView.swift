@@ -6,23 +6,27 @@ public struct HexBoardView: View {
     public var onVertexTap: (Int) -> Void
     public var onEdgeTap: (Int) -> Void
     public var onHexTap: (Int) -> Void
+    public var onHoverChange: ((HoverTooltipInfo?) -> Void)?
 
     @State private var zoomScale: CGFloat = 1.0
     @State private var lastZoomScale: CGFloat = 1.0
     @State private var panOffset: CGSize = .zero
     @State private var lastPanOffset: CGSize = .zero
     @State private var pulseActive: Bool = false
+    @State private var hoveredHexId: Int? = nil
 
     public init(
         engine: GameEngine,
         onVertexTap: @escaping (Int) -> Void,
         onEdgeTap: @escaping (Int) -> Void,
-        onHexTap: @escaping (Int) -> Void
+        onHexTap: @escaping (Int) -> Void,
+        onHoverChange: ((HoverTooltipInfo?) -> Void)? = nil
     ) {
         self.engine = engine
         self.onVertexTap = onVertexTap
         self.onEdgeTap = onEdgeTap
         self.onHexTap = onHexTap
+        self.onHoverChange = onHoverChange
     }
 
     public var body: some View {
@@ -50,7 +54,10 @@ public struct HexBoardView: View {
                             board: engine.board,
                             origin: origin,
                             unitRadius: unitRadius,
-                            language: engine.language
+                            language: engine.language,
+                            onHoverChange: { hovering in
+                                onHoverChange?(hovering ? harborTooltip(harbor) : nil)
+                            }
                         )
                     }
 
@@ -64,15 +71,30 @@ public struct HexBoardView: View {
                         HexTileArtView(
                             hex: hex,
                             radius: unitRadius,
+                            language: engine.language,
                             isRobberHere: isRobberHere,
                             isRolledHighlight: isRolledGlow,
                             isRobberTarget: canTapHex,
+                            isHovered: hoveredHexId == hex.id,
                             pulse: pulseActive
                         )
                         .contentShape(HexagonShape())
+                        .onHover { hovering in
+                            hoveredHexId = hovering ? hex.id : (hoveredHexId == hex.id ? nil : hoveredHexId)
+                            onHoverChange?(hovering ? hexTooltip(hex) : nil)
+                        }
                         .onTapGesture {
                             if canTapHex {
                                 onHexTap(hex.id)
+                            } else {
+                                // Touch-friendly tap inspection on iPad
+                                if hoveredHexId == hex.id {
+                                    hoveredHexId = nil
+                                    onHoverChange?(nil)
+                                } else {
+                                    hoveredHexId = hex.id
+                                    onHoverChange?(hexTooltip(hex))
+                                }
                             }
                         }
                         .position(center)
@@ -152,6 +174,9 @@ public struct HexBoardView: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(!isUpgradeableCityTarget)
+                            .onHover { hovering in
+                                onHoverChange?(hovering ? vertexTooltip(vertex.id) : nil)
+                            }
                             .position(pt)
                         }
                     }
@@ -177,6 +202,9 @@ public struct HexBoardView: View {
                                 .contentShape(Circle())
                             }
                             .buttonStyle(.plain)
+                            .onHover { hovering in
+                                onHoverChange?(hovering ? vertexTooltip(vid) : nil)
+                            }
                             .position(pt)
                         }
                     }
@@ -317,6 +345,94 @@ public struct HexBoardView: View {
     private func screenPoint(_ normalized: CGPoint, origin: CGPoint, scale: CGFloat) -> CGPoint {
         CGPoint(x: origin.x + normalized.x * scale, y: origin.y + normalized.y * scale)
     }
+
+    // MARK: - Rich Hover Inspection Builders
+
+    private func hexTooltip(_ hex: HexTile) -> HoverTooltipInfo {
+        let lang = engine.language
+        let accent = hex.terrain.resource?.cardColor ?? IsleTheme.oakMid
+        let resLabel = hex.terrain.resource.map { "\($0.emoji) \($0.name(lang))" } ?? lang.t("无产出", "No resource")
+        let title = "\(hex.terrain.name(lang)) · \(resLabel)"
+
+        let subtitle: String
+        if hex.id == engine.robberHexId {
+            let tok = hex.numberToken.map { " (\($0))" } ?? ""
+            subtitle = lang.t("🏴‍☠️ 海盗正在封锁此地块\(tok)（暂停产出）", "🏴‍☠️ Blocked by Bandit\(tok) — no yield!")
+        } else if let num = hex.numberToken {
+            let pct = String(format: "%.1f%%", Double(hex.pipCount) / 36.0 * 100.0)
+            let stars = String(repeating: "★", count: hex.pipCount)
+            subtitle = lang.t("骰子点数 \(num) · 概率 \(hex.pipCount)/36 (\(pct)) \(stars)", "Roll \(num) · Odds \(hex.pipCount)/36 (\(pct)) \(stars)")
+        } else {
+            subtitle = lang.t("荒漠中心 · 海盗初始驻地", "Sun Desert · Bandit Starting Tile")
+        }
+
+        let borders = hex.vertexIds.compactMap { vid -> String? in
+            guard let b = engine.buildings[vid] else { return nil }
+            let p = engine.players[b.playerId]
+            let kind = b.kind == .city ? lang.t("城堡×2", "Citadel ×2") : lang.t("据点×1", "Outpost ×1")
+            return "\(p.name)(\(kind))"
+        }
+        let detail = borders.isEmpty
+            ? lang.t("周边暂无建筑", "No bordering outposts yet")
+            : lang.t("相邻产出归属：", "Bordering: ") + borders.joined(separator: " · ")
+
+        return HoverTooltipInfo(icon: hex.terrain.emoji, title: title, subtitle: subtitle, detail: detail, accentColor: accent)
+    }
+
+    private func harborTooltip(_ harbor: HarborMarker) -> HoverTooltipInfo {
+        let lang = engine.language
+        switch harbor.harborType {
+        case .generic3to1:
+            return HoverTooltipInfo(
+                icon: "⚓️",
+                title: lang.t("3:1 通用商港", "3:1 General Harbor"),
+                subtitle: lang.t("任意 3 张同种资源 → 换 1 张任意资源", "Trade any 3 identical cards → 1 of any resource"),
+                detail: lang.t("在连接码头的沿海顶点建造据点即可解锁。", "Build an Outpost on either connected coastal node to unlock."),
+                accentColor: IsleTheme.oakMid
+            )
+        case .specific2to1(let res):
+            return HoverTooltipInfo(
+                icon: res.emoji,
+                title: lang.t("2:1 \(res.name(lang))专港", "2:1 \(res.name(lang)) Harbor"),
+                subtitle: lang.t("仅需 2 张\(res.name(lang)) → 换 1 张任意资源", "Trade 2 \(res.name(lang)) → 1 of any resource"),
+                detail: lang.t("在连接码头的沿海顶点建造据点即可享受 2:1 优惠汇率。", "Build an Outpost on either connected dock node for 2:1 rate."),
+                accentColor: res.cardColor
+            )
+        }
+    }
+
+    private func vertexTooltip(_ vid: Int) -> HoverTooltipInfo {
+        let lang = engine.language
+        let v = engine.board.vertices[vid]
+        let pips = engine.board.totalPips(at: vid)
+        let hexSummary = v.adjacentHexIds.map { hid -> String in
+            let h = engine.board.hexes[hid]
+            let tok = h.numberToken.map { "(\($0))" } ?? ""
+            return "\(h.terrain.emoji)\(h.terrain.shortTag(lang))\(tok)"
+        }.joined(separator: " + ")
+
+        let harborNote = v.harbor.map { " · ⚓️\($0.label(lang))" } ?? ""
+
+        if let b = engine.buildings[vid] {
+            let p = engine.players[b.playerId]
+            let bName = b.kind == .city ? lang.t("城堡（2 VP · 双倍产出）", "Citadel (2 VP · 2× Yield)") : lang.t("据点（1 VP · 单倍产出）", "Outpost (1 VP · 1× Yield)")
+            return HoverTooltipInfo(
+                icon: b.kind == .city ? "🏰" : "🏠",
+                title: "\(p.name) · \(bName)",
+                subtitle: lang.t("交汇产出点数 \(pips)\(harborNote)", "Total Yield Pips: \(pips)\(harborNote)"),
+                detail: hexSummary,
+                accentColor: p.color.color
+            )
+        } else {
+            return HoverTooltipInfo(
+                icon: "📍",
+                title: lang.t("可选据点位置 #\(vid)", "Open Outpost Site #\(vid)"),
+                subtitle: lang.t("总概率点数 \(pips) / 15\(harborNote)", "Combined Probability Pips: \(pips)\(harborNote)"),
+                detail: hexSummary,
+                accentColor: IsleTheme.goldAccent
+            )
+        }
+    }
 }
 
 // MARK: - Ocean & Compass Backdrop
@@ -393,9 +509,11 @@ public struct HexagonShape: InsettableShape {
 private struct HexTileArtView: View {
     let hex: HexTile
     let radius: CGFloat
+    let language: AppLanguage
     let isRobberHere: Bool
     let isRolledHighlight: Bool
     let isRobberTarget: Bool
+    let isHovered: Bool
     let pulse: Bool
 
     var body: some View {
@@ -416,17 +534,32 @@ private struct HexTileArtView: View {
             // Inner parchment/oak bevel highlight
             HexagonShape()
                 .strokeBorder(
-                    isRolledHighlight
-                        ? IsleTheme.goldAccent
-                        : (isRobberTarget ? Color.red.opacity(pulse ? 0.95 : 0.5) : IsleTheme.oakDark.opacity(0.85)),
-                    lineWidth: isRolledHighlight ? 3.5 : (isRobberTarget ? 3.0 : 2.2)
+                    isHovered
+                        ? Color.white
+                        : (isRolledHighlight
+                            ? IsleTheme.goldAccent
+                            : (isRobberTarget ? Color.red.opacity(pulse ? 0.95 : 0.5) : IsleTheme.oakDark.opacity(0.88))),
+                    lineWidth: isHovered ? 3.5 : (isRolledHighlight ? 3.5 : (isRobberTarget ? 3.0 : 2.2))
                 )
 
             // Warm rolled glow overlay
-            if isRolledHighlight {
+            if isRolledHighlight || isHovered {
                 HexagonShape()
-                    .fill(IsleTheme.goldAccent.opacity(0.18))
+                    .fill((isHovered ? Color.white : IsleTheme.goldAccent).opacity(isHovered ? 0.14 : 0.18))
             }
+
+            // Crisp micro resource badge near top of hex so all 6 terrains are instantly distinguishable
+            HStack(spacing: 2) {
+                Text(hex.terrain.emoji)
+                    .font(.system(size: max(9, radius * 0.21)))
+                Text(hex.terrain.shortTag(language))
+                    .font(.system(size: max(8, radius * 0.17), weight: .heavy, design: .serif))
+                    .foregroundColor(.white)
+            }
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1.5)
+            .background(Capsule().fill(Color.black.opacity(0.42)))
+            .offset(y: -radius * 0.52)
 
             // Wooden Number Chit
             if let num = hex.numberToken {
@@ -434,15 +567,15 @@ private struct HexTileArtView: View {
                     number: num,
                     pips: hex.pipCount,
                     isBlocked: isRobberHere,
-                    size: max(26, radius * 0.62)
+                    size: max(26, radius * 0.60)
                 )
-                .offset(y: isRobberHere ? radius * 0.28 : radius * 0.04)
+                .offset(y: isRobberHere ? radius * 0.30 : radius * 0.12)
             }
 
             // Bandit / Robber Wooden Pawn
             if isRobberHere {
-                RobberPawnView(size: max(22, radius * 0.46))
-                    .offset(y: hex.numberToken == nil ? 0 : -radius * 0.24)
+                RobberPawnView(size: max(22, radius * 0.44))
+                    .offset(y: hex.numberToken == nil ? radius * 0.08 : -radius * 0.14)
             }
 
             // Robber Target Reticle
@@ -458,33 +591,39 @@ private struct HexTileArtView: View {
     private func terrainGradient(for terrain: TerrainType) -> LinearGradient {
         switch terrain {
         case .forest:
+            // Deep cool emerald pine (clearly distinct from bright Pasture)
             return LinearGradient(
-                colors: [Color(red: 0.20, green: 0.46, blue: 0.26), Color(red: 0.13, green: 0.32, blue: 0.19)],
+                colors: [Color(red: 0.12, green: 0.42, blue: 0.24), Color(red: 0.07, green: 0.27, blue: 0.16)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
         case .hills:
+            // Vivid terracotta clay brick-red
             return LinearGradient(
-                colors: [Color(red: 0.77, green: 0.39, blue: 0.24), Color(red: 0.58, green: 0.25, blue: 0.15)],
+                colors: [Color(red: 0.82, green: 0.34, blue: 0.19), Color(red: 0.60, green: 0.21, blue: 0.12)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
         case .pasture:
+            // Bright spring lime meadow
             return LinearGradient(
-                colors: [Color(red: 0.56, green: 0.74, blue: 0.36), Color(red: 0.40, green: 0.59, blue: 0.25)],
+                colors: [Color(red: 0.58, green: 0.82, blue: 0.33), Color(red: 0.41, green: 0.65, blue: 0.22)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
         case .fields:
+            // Saturated harvest gold-amber
             return LinearGradient(
-                colors: [Color(red: 0.92, green: 0.74, blue: 0.27), Color(red: 0.78, green: 0.56, blue: 0.15)],
+                colors: [Color(red: 0.95, green: 0.72, blue: 0.16), Color(red: 0.78, green: 0.52, blue: 0.08)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
         case .mountains:
+            // Cool steel-indigo granite peaks
             return LinearGradient(
-                colors: [Color(red: 0.52, green: 0.56, blue: 0.62), Color(red: 0.33, green: 0.37, blue: 0.43)],
+                colors: [Color(red: 0.45, green: 0.52, blue: 0.64), Color(red: 0.27, green: 0.33, blue: 0.44)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
         case .desert:
+            // Pale sandy ivory-beige (clearly distinct from golden Fields)
             return LinearGradient(
-                colors: [Color(red: 0.89, green: 0.77, blue: 0.54), Color(red: 0.75, green: 0.61, blue: 0.39)],
+                colors: [Color(red: 0.90, green: 0.83, blue: 0.69), Color(red: 0.78, green: 0.70, blue: 0.54)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
         }
@@ -646,6 +785,9 @@ private struct HarborPierView: View {
     let origin: CGPoint
     let unitRadius: CGFloat
     let language: AppLanguage
+    var onHoverChange: ((Bool) -> Void)? = nil
+
+    @State private var isHovered: Bool = false
 
     var body: some View {
         let p1 = CGPoint(
@@ -660,6 +802,7 @@ private struct HarborPierView: View {
             x: origin.x + harbor.badgeCenterNormalized.x * unitRadius,
             y: origin.y + harbor.badgeCenterNormalized.y * unitRadius
         )
+        let accentColor = harbor.harborType.resource?.cardColor ?? IsleTheme.oakMid
 
         ZStack {
             // Wooden dock piers
@@ -671,21 +814,27 @@ private struct HarborPierView: View {
             }
             .stroke(IsleTheme.oakGoldTrim.opacity(0.85), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [4, 2]))
 
-            // Floating wooden harbor medallion
+            // Floating color-coded harbor medallion
             VStack(spacing: 0) {
                 Text(harbor.harborType.resource?.emoji ?? "⚓️")
                     .font(.system(size: max(10, unitRadius * 0.24)))
                 Text(harbor.harborType.rateLabel)
                     .font(.system(size: max(9, unitRadius * 0.19), weight: .heavy, design: .rounded))
-                    .foregroundColor(IsleTheme.inkDark)
+                    .foregroundColor(.white)
             }
-            .frame(width: max(28, unitRadius * 0.62), height: max(28, unitRadius * 0.62))
+            .frame(width: max(30, unitRadius * 0.65), height: max(30, unitRadius * 0.65))
             .background(
                 Circle()
-                    .fill(IsleTheme.parchment)
-                    .overlay(Circle().strokeBorder(IsleTheme.oakMid, lineWidth: 1.8))
-                    .shadow(color: .black.opacity(0.35), radius: 3, y: 1.5)
+                    .fill(accentColor)
+                    .overlay(Circle().strokeBorder(isHovered ? IsleTheme.goldAccent : IsleTheme.parchment, lineWidth: isHovered ? 2.6 : 1.8))
+                    .shadow(color: .black.opacity(0.38), radius: 3, y: 1.5)
             )
+            .scaleEffect(isHovered ? 1.12 : 1.0)
+            .animation(.easeOut(duration: 0.12), value: isHovered)
+            .onHover { hovering in
+                isHovered = hovering
+                onHoverChange?(hovering)
+            }
             .position(badgePt)
         }
     }

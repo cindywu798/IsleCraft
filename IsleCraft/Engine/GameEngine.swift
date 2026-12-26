@@ -104,6 +104,20 @@ public final class GameEngine: ObservableObject {
         return 4
     }
 
+    public func expectedPips(for playerId: Int, resource: ResourceType) -> Int {
+        var total = 0
+        for (vid, building) in buildings where building.playerId == playerId {
+            let mult = building.kind == .city ? 2 : 1
+            for hid in board.vertices[vid].adjacentHexIds {
+                let hex = board.hexes[hid]
+                if hex.terrain.resource == resource && hid != robberHexId {
+                    total += hex.pipCount * mult
+                }
+            }
+        }
+        return total
+    }
+
     // MARK: - New Game Setup
 
     public func startNewGame(settings: MatchSettings, seed: UInt64? = nil) {
@@ -114,7 +128,7 @@ public final class GameEngine: ObservableObject {
         self.targetVP = settings.targetVP
         self.agentSpeed = settings.agentSpeed
 
-        let clampedSeats = Array(settings.seats.prefix(4))
+        let clampedSeats = Array(settings.seats.prefix(6))
         self.players = clampedSeats.enumerated().map { idx, seat in
             PlayerState(id: idx, from: seat)
         }

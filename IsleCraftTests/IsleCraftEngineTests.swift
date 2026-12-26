@@ -223,4 +223,39 @@ final class IsleCraftEngineTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(engine.totalVP(for: winnerId), 10)
         }
     }
+
+    // MARK: - 6. Configurable Agent Count (2 to 6 Seats)
+
+    func testFlexibleAgentCountTwoToSixSeats() {
+        let colors = PlayerColor.allCases
+        let personas = AIPersona.allCases
+        for seatCount in [2, 3, 5, 6] {
+            let seats: [SeatConfiguration] = (0..<seatCount).map { idx in
+                SeatConfiguration(
+                    slotIndex: idx,
+                    name: "Agent \(idx + 1)",
+                    color: colors[idx % colors.count],
+                    controller: .localAI,
+                    persona: personas[idx % personas.count],
+                    difficulty: .tactician
+                )
+            }
+            let engine = GameEngine(settings: MatchSettings(seats: seats), seed: UInt64(300 + seatCount), language: .en)
+            engine.soundEnabled = false
+            XCTAssertEqual(engine.players.count, seatCount)
+
+            // Verify snake setup completes cleanly for every seat count (2..6)
+            while engine.isInSetup {
+                let dec = LocalStrategyAgent.decideNextAction(engine: engine, playerId: engine.currentPlayerIndex, allowPlayerTradeProposal: false)
+                switch dec.action {
+                case .placeSetupSettlement(let v): XCTAssertTrue(engine.placeSetupSettlement(vertexId: v))
+                case .placeSetupRoad(let e): XCTAssertTrue(engine.placeSetupRoad(edgeId: e))
+                default: XCTFail("Unexpected action during setup")
+                }
+            }
+            XCTAssertEqual(engine.phase, .preRoll)
+            XCTAssertEqual(engine.buildings.count, seatCount * 2)
+            XCTAssertEqual(engine.roads.count, seatCount * 2)
+        }
+    }
 }

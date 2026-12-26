@@ -62,11 +62,46 @@ public enum ResourceType: String, CaseIterable, Codable, Hashable, Sendable, Ide
 
     public var cardColor: Color {
         switch self {
-        case .wood: return Color(red: 0.19, green: 0.43, blue: 0.24)
-        case .brick: return Color(red: 0.72, green: 0.30, blue: 0.19)
-        case .wool: return Color(red: 0.45, green: 0.64, blue: 0.28)
-        case .grain: return Color(red: 0.82, green: 0.62, blue: 0.16)
-        case .ore: return Color(red: 0.38, green: 0.43, blue: 0.50)
+        case .wood: return Color(red: 0.11, green: 0.44, blue: 0.24)
+        case .brick: return Color(red: 0.76, green: 0.26, blue: 0.16)
+        case .wool: return Color(red: 0.39, green: 0.67, blue: 0.22)
+        case .grain: return Color(red: 0.85, green: 0.60, blue: 0.10)
+        case .ore: return Color(red: 0.32, green: 0.40, blue: 0.54)
+        }
+    }
+
+    public var cardGradientTop: Color {
+        switch self {
+        case .wood: return Color(red: 0.16, green: 0.54, blue: 0.31)
+        case .brick: return Color(red: 0.85, green: 0.35, blue: 0.22)
+        case .wool: return Color(red: 0.48, green: 0.76, blue: 0.29)
+        case .grain: return Color(red: 0.93, green: 0.71, blue: 0.18)
+        case .ore: return Color(red: 0.42, green: 0.51, blue: 0.66)
+        }
+    }
+
+    public var cardGradientBottom: Color {
+        switch self {
+        case .wood: return Color(red: 0.08, green: 0.33, blue: 0.18)
+        case .brick: return Color(red: 0.62, green: 0.20, blue: 0.12)
+        case .wool: return Color(red: 0.30, green: 0.54, blue: 0.17)
+        case .grain: return Color(red: 0.74, green: 0.49, blue: 0.08)
+        case .ore: return Color(red: 0.25, green: 0.31, blue: 0.44)
+        }
+    }
+
+    public func usageSummary(_ lang: AppLanguage) -> String {
+        switch self {
+        case .wood:
+            return lang.t("用于：修路 (🌲🧱) · 建据点 (🌲🧱🐑🌾)", "Builds: Road (🌲🧱) · Outpost (🌲🧱🐑🌾)")
+        case .brick:
+            return lang.t("用于：修路 (🌲🧱) · 建据点 (🌲🧱🐑🌾)", "Builds: Road (🌲🧱) · Outpost (🌲🧱🐑🌾)")
+        case .wool:
+            return lang.t("用于：建据点 (🌲🧱🐑🌾) · 进步卡 (🐑🌾⛰️)", "Builds: Outpost (🌲🧱🐑🌾) · Progress Card (🐑🌾⛰️)")
+        case .grain:
+            return lang.t("用于：建据点 · 升城堡 (🌾×2⛰️×3) · 进步卡", "Builds: Outpost · Citadel (🌾×2⛰️×3) · Card")
+        case .ore:
+            return lang.t("用于：升城堡 (🌾×2⛰️×3) · 进步卡 (🐑🌾⛰️)", "Builds: Citadel (🌾×2⛰️×3) · Progress Card (🐑🌾⛰️)")
         }
     }
 }
@@ -87,6 +122,28 @@ public enum TerrainType: String, CaseIterable, Codable, Hashable, Sendable {
         case .fields: return .grain
         case .mountains: return .ore
         case .desert: return nil
+        }
+    }
+
+    public var emoji: String {
+        switch self {
+        case .forest: return "🌲"
+        case .hills: return "🧱"
+        case .pasture: return "🐑"
+        case .fields: return "🌾"
+        case .mountains: return "⛰️"
+        case .desert: return "🏜️"
+        }
+    }
+
+    public func shortTag(_ lang: AppLanguage) -> String {
+        switch self {
+        case .forest: return lang.t("木材", "Wood")
+        case .hills: return lang.t("砖土", "Brick")
+        case .pasture: return lang.t("羊毛", "Wool")
+        case .fields: return lang.t("谷物", "Grain")
+        case .mountains: return lang.t("矿石", "Ore")
+        case .desert: return lang.t("荒漠", "Desert")
         }
     }
 
@@ -239,6 +296,8 @@ public enum PlayerColor: String, CaseIterable, Codable, Hashable, Sendable, Iden
     case cobalt
     case emerald
     case marigold
+    case amethyst
+    case teal
 
     public var id: String { rawValue }
 
@@ -248,6 +307,8 @@ public enum PlayerColor: String, CaseIterable, Codable, Hashable, Sendable, Iden
         case .cobalt: return Color(red: 0.16, green: 0.42, blue: 0.72)
         case .emerald: return Color(red: 0.16, green: 0.56, blue: 0.36)
         case .marigold: return Color(red: 0.84, green: 0.58, blue: 0.12)
+        case .amethyst: return Color(red: 0.52, green: 0.28, blue: 0.70)
+        case .teal: return Color(red: 0.12, green: 0.56, blue: 0.62)
         }
     }
 
@@ -261,6 +322,8 @@ public enum PlayerColor: String, CaseIterable, Codable, Hashable, Sendable, Iden
         case .cobalt: return lang.t("钴蓝", "Cobalt")
         case .emerald: return lang.t("翠绿", "Emerald")
         case .marigold: return lang.t("琥珀", "Amber")
+        case .amethyst: return lang.t("紫晶", "Amethyst")
+        case .teal: return lang.t("青碧", "Teal")
         }
     }
 }

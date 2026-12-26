@@ -7,7 +7,6 @@
 <style>
   :root {
     --ocean-deep: #10324a;
-    --ocean-mid: #1a4e6e;
     --oak-dark: #472b16;
     --oak-mid: #734a26;
     --oak-gold: #cc9b5c;
@@ -37,51 +36,79 @@
     background: linear-gradient(180deg, var(--oak-mid), var(--oak-dark));
     border-bottom: 2px solid rgba(204,155,92,0.55);
     color: var(--parchment);
-    padding: 8px 14px;
+    padding: 7px 13px;
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     flex-wrap: wrap;
     z-index: 10;
   }
-  .brand { font-weight: 800; font-size: 18px; letter-spacing: 0.4px; display: flex; align-items: center; gap: 6px; }
+  .brand { font-weight: 800; font-size: 17px; letter-spacing: 0.3px; display: flex; align-items: center; gap: 6px; }
   .phase-pill {
-    background: rgba(0,0,0,0.28);
-    border: 1px solid rgba(204,155,92,0.45);
+    background: rgba(0,0,0,0.30);
+    border: 1px solid rgba(204,155,92,0.48);
     border-radius: 999px;
-    padding: 5px 12px;
-    font-size: 13px;
+    padding: 4px 11px;
+    font-size: 12.5px;
     display: flex;
     align-items: center;
     gap: 7px;
   }
-  .dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #fff; display: inline-block; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #fff; display: inline-block; flex-shrink: 0; }
   .spacer { flex: 1; }
+
+  /* Inline AI Agent Count Selector */
+  .agent-picker {
+    display: flex; align-items: center; gap: 4px;
+    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(204,155,92,0.45);
+    border-radius: 999px;
+    padding: 3px 8px;
+    font-size: 11.5px;
+  }
+  .agent-num-btn {
+    width: 22px; height: 22px;
+    border-radius: 6px;
+    border: 1px solid rgba(204,155,92,0.45);
+    background: rgba(255,255,255,0.1);
+    color: var(--parchment);
+    font-weight: 800;
+    font-size: 11.5px;
+    cursor: pointer;
+    padding: 0;
+  }
+  .agent-num-btn.active {
+    background: #e2aa3b;
+    color: #26180c;
+    border-color: #fff;
+  }
+
   .dice-box {
-    display: flex; align-items: center; gap: 6px;
-    background: rgba(0,0,0,0.28); padding: 4px 10px; border-radius: 999px;
+    display: flex; align-items: center; gap: 5px;
+    background: rgba(0,0,0,0.28); padding: 3px 9px; border-radius: 999px;
   }
   .die {
-    width: 24px; height: 24px; background: var(--parchment); color: var(--ink);
+    width: 23px; height: 23px; background: var(--parchment); color: var(--ink);
     border: 1.5px solid var(--oak-mid); border-radius: 6px;
-    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 13px;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 12.5px;
   }
   .btn {
     border: 1.2px solid rgba(204,155,92,0.75);
     border-radius: 9px;
-    padding: 6px 12px;
+    padding: 6px 11px;
     font-weight: 700;
-    font-size: 12.5px;
+    font-size: 12px;
     cursor: pointer;
     color: var(--parchment);
     background: linear-gradient(180deg, #83562d, #5c3a1d);
     box-shadow: 0 2px 5px rgba(0,0,0,0.26);
-    transition: transform 0.1s, opacity 0.15s;
+    transition: transform 0.1s, filter 0.12s;
     font-family: inherit;
+    display: inline-flex; align-items: center; gap: 5px;
   }
-  .btn:hover:not(:disabled) { filter: brightness(1.07); }
+  .btn:hover:not(:disabled) { filter: brightness(1.09); }
   .btn:active:not(:disabled) { transform: scale(0.97); }
-  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
   .btn-red { background: linear-gradient(180deg, #cf463c, #a42c24); }
   .btn-green { background: linear-gradient(180deg, #2fa167, #1f7449); }
   .btn-gold { background: linear-gradient(180deg, #e2aa3b, #bd8218); color: #26180c; }
@@ -91,23 +118,18 @@
     flex: 1;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 340px;
-    gap: 12px;
-    padding: 12px;
+    gap: 11px;
+    padding: 11px;
     min-height: 0;
   }
-  @media (max-width: 880px) {
+  @media (max-width: 900px) {
     body { height: auto; min-height: 100dvh; overflow: auto; }
     .main { grid-template-columns: 1fr; }
   }
-  .left-col {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    min-height: 0;
-  }
+  .left-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   .board-frame {
     flex: 1;
-    min-height: 380px;
+    min-height: 390px;
     position: relative;
     border-radius: 20px;
     border: 6px solid var(--oak-mid);
@@ -125,91 +147,166 @@
     box-shadow: 0 5px 16px rgba(0,0,0,0.28);
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 9px;
   }
-  .dock-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .res-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-  .res-chip {
-    background: var(--parchment);
-    border: 1.8px solid var(--parchment-edge);
-    border-radius: 10px;
-    padding: 4px 8px;
-    min-width: 54px;
+  .dock-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Vivid Color-Coded Handcrafted Resource Cards */
+  .res-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .res-card {
+    position: relative;
+    min-width: 72px;
+    padding: 7px 8px 6px;
+    border-radius: 12px;
     text-align: center;
-    font-size: 12px;
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    border: 2px solid rgba(255,255,255,0.65);
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.22);
   }
-  .res-chip .num { font-weight: 900; font-size: 15px; display: block; }
-  .res-chip .lbl { font-size: 10px; color: var(--muted); }
+  .res-card:hover {
+    transform: translateY(-4px) scale(1.05);
+    box-shadow: 0 8px 18px rgba(0,0,0,0.32);
+    border-color: #ffe28a;
+  }
+  .res-card.empty {
+    opacity: 0.44;
+    filter: saturate(0.45);
+    box-shadow: none;
+  }
+  .res-card .icon-ring {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.24);
+    margin: 0 auto 3px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .res-card .lbl { font-size: 11px; font-weight: 800; letter-spacing: 0.2px; text-shadow: 0 1px 2px rgba(0,0,0,0.35); }
+  .res-card .count-pill {
+    position: absolute;
+    top: -7px; right: -6px;
+    min-width: 22px; height: 22px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--parchment);
+    color: var(--ink);
+    font-weight: 900;
+    font-size: 12.5px;
+    display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--oak-mid);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+  }
+
+  /* Mini Color-Coded Cost Pills inside Build Buttons */
+  .build-btn {
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 10px;
+  }
+  .cost-pills { display: flex; gap: 3px; align-items: center; justify-content: center; }
+  .cost-pill {
+    display: inline-flex; align-items: center; gap: 1px;
+    padding: 1px 5px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.45);
+  }
 
   .sidebar {
     background: linear-gradient(135deg, var(--parchment), var(--parchment-warm));
     border: 1.5px solid var(--parchment-edge);
     border-radius: 16px;
-    padding: 12px;
+    padding: 11px;
     box-shadow: 0 6px 20px rgba(0,0,0,0.3);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
     min-height: 0;
   }
-  .players-list { display: flex; flex-direction: column; gap: 7px; }
+  .players-list { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }
   .player-card {
-    display: flex; align-items: center; gap: 9px;
-    padding: 7px 9px; border-radius: 11px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 10px;
     border: 1.5px solid rgba(199,178,140,0.75);
-    background: rgba(255,255,255,0.4);
-    transition: all 0.2s;
+    background: rgba(255,255,255,0.42);
+    cursor: default;
+    transition: all 0.16s;
   }
+  .player-card:hover { background: rgba(255,255,255,0.75); border-color: var(--oak-mid); }
   .player-card.active {
-    background: rgba(214,148,31,0.16);
+    background: rgba(214,148,31,0.18);
     border-color: var(--amber);
     box-shadow: 0 2px 8px rgba(0,0,0,0.08);
   }
   .avatar {
-    width: 34px; height: 34px; border-radius: 50%;
+    width: 32px; height: 32px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-size: 16px; border: 2px solid #fff; flex-shrink: 0;
+    font-size: 15px; border: 2px solid #fff; flex-shrink: 0;
   }
   .p-info { flex: 1; min-width: 0; }
-  .p-name { font-weight: 800; font-size: 13px; display: flex; align-items: center; gap: 5px; }
+  .p-name { font-weight: 800; font-size: 12.5px; display: flex; align-items: center; gap: 5px; }
   .badge { font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 999px; color: #fff; }
-  .p-stats { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .p-stats { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
   .vp-box {
-    width: 38px; height: 38px; border-radius: 9px;
+    width: 36px; height: 36px; border-radius: 8px;
     background: var(--parchment); border: 1.5px solid var(--parchment-edge);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
   }
-  .vp-box strong { font-size: 16px; line-height: 1; }
-  .vp-box span { font-size: 9px; color: var(--muted); font-weight: 700; }
+  .vp-box strong { font-size: 15px; line-height: 1; }
+  .vp-box span { font-size: 8.5px; color: var(--muted); font-weight: 700; }
 
-  .feed-title { font-size: 13px; font-weight: 800; border-top: 1px solid var(--parchment-edge); padding-top: 8px; display: flex; justify-content: space-between; }
-  .feed { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 2px; min-height: 160px; }
+  .feed-title { font-size: 12.5px; font-weight: 800; border-top: 1px solid var(--parchment-edge); padding-top: 7px; display: flex; justify-content: space-between; }
+  .feed { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; min-height: 150px; }
   .feed-item {
     background: rgba(255,255,255,0.52);
     border: 1px solid rgba(199,178,140,0.65);
-    border-radius: 10px;
-    padding: 7px 9px;
-    font-size: 12px;
+    border-radius: 9px;
+    padding: 6px 8px;
+    font-size: 11.5px;
   }
   .feed-item.talk { background: var(--parchment); border-color: rgba(115,74,38,0.35); }
-  .feed-head { display: flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 3px; font-size: 11.5px; }
-  .thought-btn { background: none; border: none; color: var(--violet); font-size: 10.5px; font-weight: 700; padding: 3px 0 0; cursor: pointer; }
-  .thought-box { margin-top: 4px; background: rgba(112,69,171,0.09); border-radius: 7px; padding: 5px 7px; font-size: 11px; color: var(--muted); display: none; }
+  .feed-head { display: flex; align-items: center; gap: 5px; font-weight: 700; margin-bottom: 2px; font-size: 11px; }
+  .thought-btn { background: none; border: none; color: var(--violet); font-size: 10px; font-weight: 700; padding: 3px 0 0; cursor: pointer; }
+  .thought-box { margin-top: 3px; background: rgba(112,69,171,0.09); border-radius: 6px; padding: 5px 7px; font-size: 10.5px; color: var(--muted); display: none; }
   .thought-box.open { display: block; }
 
+  /* Floating Rich Hover Tooltip */
+  #hoverTooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 100;
+    display: none;
+    max-width: 310px;
+    background: rgba(246, 239, 224, 0.98);
+    border: 2px solid var(--oak-mid);
+    border-radius: 13px;
+    padding: 9px 12px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.42);
+    color: var(--ink);
+  }
+  #hoverTooltip.visible { display: flex; gap: 10px; align-items: center; }
+  .tt-icon {
+    width: 36px; height: 36px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 19px; flex-shrink: 0; color: #fff;
+  }
+  .tt-title { font-weight: 800; font-size: 13px; color: var(--ink); }
+  .tt-sub { font-weight: 700; font-size: 11.5px; margin-top: 2px; }
+  .tt-detail { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+  /* Modals */
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(0,0,0,0.55);
-    display: none; align-items: center; justify-content: center; z-index: 40; padding: 16px;
+    display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
   }
   .modal-backdrop.open { display: flex; }
   .modal {
     background: var(--parchment); border: 2.5px solid var(--oak-mid);
-    border-radius: 18px; padding: 18px; width: 100%; max-width: 520px;
+    border-radius: 18px; padding: 18px; width: 100%; max-width: 540px;
     box-shadow: 0 18px 44px rgba(0,0,0,0.45); max-height: 88vh; overflow-y: auto;
   }
   .modal h3 { margin: 0 0 10px; color: var(--oak-dark); }
@@ -220,24 +317,34 @@
   .step-btn { width: 24px; height: 24px; border-radius: 50%; border: none; background: var(--oak-mid); color: #fff; font-weight: 900; cursor: pointer; }
   .pitch-input { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1.5px solid var(--parchment-edge); font-family: inherit; margin: 6px 0 10px; }
   .reply-card { background: #fff; border: 1px solid var(--parchment-edge); border-radius: 11px; padding: 9px; margin-top: 8px; font-size: 12.5px; }
+  .cfg-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--parchment-warm); border-radius: 10px; margin-bottom: 7px; border: 1px solid var(--parchment-edge); }
+  .cfg-select { padding: 4px 7px; border-radius: 7px; border: 1px solid var(--parchment-edge); background: var(--parchment); font-family: inherit; font-size: 12px; }
 </style>
 </head>
 <body>
 
 <div class="topbar">
-  <div class="brand">🏝️ IsleCraft <span style="font-size:11px;opacity:.8;font-weight:500;">iPad Preview</span></div>
+  <div class="brand">🏝️ IsleCraft</div>
   <div class="phase-pill">
     <span class="dot" id="activeDot" style="background:var(--crimson)"></span>
-    <span id="phaseBanner">开局第 1 轮：点击棋盘金色圆点建造据点</span>
+    <span id="phaseBanner"></span>
   </div>
   <div class="spacer"></div>
+
+  <!-- Configurable AI Agent Count right in Topbar! -->
+  <div class="agent-picker" id="agentCountBar" title="调整本局 AI Agent 数量">
+    <span id="agentCountLbl">🤖 AI数:</span>
+    <div id="agentCountBtns" style="display:flex;gap:3px;"></div>
+  </div>
+  <button class="btn" onclick="openConfigModal()" id="configBtn">⚙️ 席位配置</button>
+
   <div class="dice-box" id="diceBox" style="display:none;">
     <div class="die" id="die1">3</div>
     <div class="die" id="die2">4</div>
-    <strong id="diceSum" style="color:var(--oak-gold);font-size:13px;">= 7</strong>
+    <strong id="diceSum" style="color:var(--oak-gold);font-size:12.5px;">= 7</strong>
   </div>
   <button class="btn btn-violet" id="spectateBtn" onclick="toggleSpectate()">🤖 全AI观战</button>
-  <button class="btn" onclick="resetGame(false)">🎲 新海岛</button>
+  <button class="btn" onclick="startMatchWithConfig()">🎲 新海岛</button>
   <button class="btn" id="langBtn" onclick="toggleLang()">EN</button>
 </div>
 
@@ -253,11 +360,11 @@
         <div id="turnButtons" style="display:flex;gap:7px;flex-wrap:wrap;"></div>
       </div>
       <div class="dock-row" id="buildRow" style="display:none;">
-        <button class="btn" id="btnRoad" onclick="setBuildMode('road')">🛤️ 修路 (🌲🧱)</button>
-        <button class="btn" id="btnSett" onclick="setBuildMode('settlement')">🏠 据点 (🌲🧱🐑🌾)</button>
-        <button class="btn" id="btnCity" onclick="setBuildMode('city')">🏰 城堡 (🌾🌾⛰️⛰️⛰️)</button>
-        <button class="btn" id="btnCard" onclick="buyDevCard()">📜 进步卡 (🐑🌾⛰️)</button>
-        <button class="btn btn-green" onclick="openTradeModal()">⚖️ AI 谈判 / 港口贸易</button>
+        <button class="btn build-btn" id="btnRoad" onclick="setBuildMode('road')"></button>
+        <button class="btn build-btn" id="btnSett" onclick="setBuildMode('settlement')"></button>
+        <button class="btn build-btn" id="btnCity" onclick="setBuildMode('city')"></button>
+        <button class="btn build-btn" id="btnCard" onclick="buyDevCard()"></button>
+        <button class="btn btn-green" id="btnTrade" onclick="openTradeModal()">⚖️ AI 谈判 / 港口贸易</button>
       </div>
     </div>
   </div>
@@ -269,6 +376,40 @@
       <span style="font-size:11px;color:var(--muted)" id="targetBadge">🎯 10 VP</span>
     </div>
     <div class="feed" id="feedList"></div>
+  </div>
+</div>
+
+<!-- Rich Hover Tooltip Card -->
+<div id="hoverTooltip">
+  <div class="tt-icon" id="ttIcon">🌲</div>
+  <div>
+    <div class="tt-title" id="ttTitle"></div>
+    <div class="tt-sub" id="ttSub"></div>
+    <div class="tt-detail" id="ttDetail"></div>
+  </div>
+</div>
+
+<!-- Seat & AI Agent Configuration Modal -->
+<div class="modal-backdrop" id="configModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+      <h3 id="cfgModalTitle" style="margin:0;">⚙️ 配置玩家与 AI Agent 数量</h3>
+      <button class="btn" onclick="closeConfigModal()">✕</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;background:var(--parchment-warm);padding:10px;border-radius:11px;">
+      <label style="font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;cursor:pointer;">
+        <input type="checkbox" id="cfgHumanCheck" onchange="onCfgToggleHuman()" />
+        <span id="cfgHumanLbl">包含真人玩家（你）</span>
+      </label>
+      <div class="spacer"></div>
+      <span id="cfgAICountLbl" style="font-size:12.5px;font-weight:700;">AI Agent 数量：</span>
+      <div id="cfgModalCountBtns" style="display:flex;gap:4px;"></div>
+    </div>
+    <div id="cfgSeatRows"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+      <button class="btn" onclick="closeConfigModal()" id="cfgCancelBtn">取消</button>
+      <button class="btn btn-red" onclick="applyConfigAndStart()" id="cfgApplyBtn">⛵ 应用配置并开局</button>
+    </div>
   </div>
 </div>
 
@@ -301,17 +442,19 @@
 <script>
 const RES_LIST = ['wood','brick','wool','grain','ore'];
 const RES_META = {
-  wood:  { emoji:'🌲', zh:'木材', en:'Wood', color:'#306e3d' },
-  brick: { emoji:'🧱', zh:'砖土', en:'Brick', color:'#b84c30' },
-  wool:  { emoji:'🐑', zh:'羊毛', en:'Wool', color:'#73a347' },
-  grain: { emoji:'🌾', zh:'谷物', en:'Grain', color:'#d19e29' },
-  ore:   { emoji:'⛰️', zh:'矿石', en:'Ore', color:'#616e80' }
+  wood:  { emoji:'🌲', zh:'木材', en:'Wood',  color:'#1c6e3d', top:'#26884d', bot:'#124d29', usageZh:'用于：修路 (🌲🧱) · 建据点 (🌲🧱🐑🌾)', usageEn:'Builds: Road (🌲🧱) · Outpost (🌲🧱🐑🌾)' },
+  brick: { emoji:'🧱', zh:'砖土', en:'Brick', color:'#c24225', top:'#db5636', bot:'#912c17', usageZh:'用于：修路 (🌲🧱) · 建据点 (🌲🧱🐑🌾)', usageEn:'Builds: Road (🌲🧱) · Outpost (🌲🧱🐑🌾)' },
+  wool:  { emoji:'🐑', zh:'羊毛', en:'Wool',  color:'#5da330', top:'#75bf41', bot:'#427820', usageZh:'用于：建据点 (🌲🧱🐑🌾) · 进步卡 (🐑🌾⛰️)', usageEn:'Builds: Outpost · Progress Card (🐑🌾⛰️)' },
+  grain: { emoji:'🌾', zh:'谷物', en:'Grain', color:'#d49514', top:'#ebb32a', bot:'#a36d0a', usageZh:'用于：建据点 · 升城堡 (🌾×2⛰️×3) · 进步卡', usageEn:'Builds: Outpost · Citadel (🌾×2⛰️×3) · Card' },
+  ore:   { emoji:'⛰️', zh:'矿石', en:'Ore',   color:'#4c5f7d', top:'#657b9e', bot:'#344259', usageZh:'用于：升城堡 (🌾×2⛰️×3) · 进步卡 (🐑🌾⛰️)', usageEn:'Builds: Citadel (🌾×2⛰️×3) · Progress Card' }
 };
-const TERRAIN_TO_RES = { forest:'wood', hills:'brick', pasture:'wool', fields:'grain', mountains:'ore', desert:null };
-const TERRAIN_COLORS = {
-  forest: ['#337542','#215230'], hills: ['#c4633d','#944026'],
-  pasture: ['#8fbd5c','#669640'], fields: ['#ebbd45','#c78f26'],
-  mountains: ['#858f9e','#545e6e'], desert: ['#e3c48a','#bf9c63']
+const TERRAIN_META = {
+  forest:    { res:'wood',  emoji:'🌲', zh:'苍翠林地', en:'Timber Forest',  shortZh:'木材', shortEn:'Wood',   grad:['#1f6b3d','#114226'] },
+  hills:     { res:'brick', emoji:'🧱', zh:'赤陶丘陵', en:'Clay Hills',     shortZh:'砖土', shortEn:'Brick',  grad:['#d15730','#99351c'] },
+  pasture:   { res:'wool',  emoji:'🐑', zh:'阳光牧场', en:'Sunlit Pasture', shortZh:'羊毛', shortEn:'Wool',   grad:['#94d154','#68a636'] },
+  fields:    { res:'grain', emoji:'🌾', zh:'金色麦田', en:'Golden Fields',  shortZh:'谷物', shortEn:'Grain',  grad:['#f2b829','#c78514'] },
+  mountains: { res:'ore',   emoji:'⛰️', zh:'花岗矿山', en:'Ore Mountains',  shortZh:'矿石', shortEn:'Ore',    grad:['#7385a3','#45546e'] },
+  desert:    { res:null,    emoji:'🏜️', zh:'金沙荒漠', en:'Sun Desert',     shortZh:'荒漠', shortEn:'Desert', grad:['#e6d4b0','#c7b28a'] }
 };
 const PIPS = {2:1,3:2,4:3,5:4,6:5,8:5,9:4,10:3,11:2,12:1};
 const COSTS = {
@@ -320,17 +463,64 @@ const COSTS = {
   city: {grain:2, ore:3},
   dev: {wool:1, grain:1, ore:1}
 };
+const PLAYER_COLORS = ['#c73f35','#296bb8','#298f5c','#d6941f','#8547b3','#1f8f9e'];
+const AI_PERSONAS = [
+  { id:'roadBaron',      avatar:'🧭', zh:'奥托男爵',   en:'Baron Otto',     styleZh:'拓路先锋 · 抢最长商道', styleEn:'Road Baron · Longest Route', badge:'AI' },
+  { id:'harborDiplomat', avatar:'⛵', zh:'伊索尔德夫人', en:'Lady Isolde',  styleZh:'港口外交家 · 善交易',   styleEn:'Harbor Diplomat · Trader',   badge:'LLM' },
+  { id:'citadelScholar', avatar:'🦉', zh:'魏学士',     en:'Scholar Wei',    styleZh:'城堡学者 · 攀城与进步卡', styleEn:'Citadel Scholar · Cities',   badge:'AI' },
+  { id:'islandCorsair',  avatar:'🏴‍☠️', zh:'玛拉船长',  en:'Captain Mara',   styleZh:'海岛枭雄 · 精准封锁领跑', styleEn:'Island Corsair · Bandit',    badge:'LLM' },
+  { id:'expansionist',   avatar:'🏗️', zh:'凯工匠',     en:'Artisan Kai',    styleZh:'扩张建筑师 · 多资源布局', styleEn:'Expansionist · Diversity',   badge:'AI' },
+  { id:'cardShark',      avatar:'🃏', zh:'林公爵',     en:'Duchess Lin',    styleZh:'谋略收藏家 · 奇兵翻盘', styleEn:'Card Shark · Progress Cards', badge:'AI' }
+];
 
 let lang = 'zh';
-let allAI = false;
+let includeHuman = true;
+let aiAgentCount = 3; // Configurable: 1..5 with human, or 2..6 in All-AI mode!
+let customPersonas = [0, 1, 2, 3, 4, 5];
 let G = null;
 let aiTimer = null;
+let hoveredHexId = null;
+let hoveredVertexId = null;
+let hoveredHarborIdx = null;
 let tradeOffer = {wood:0,brick:0,wool:0,grain:0,ore:0};
 let tradeReq = {wood:0,brick:0,wool:0,grain:0,ore:0};
+let geoCache = { cx:0, cy:0, R:40 };
 
 const t = (zh, en) => lang === 'zh' ? zh : en;
 const sqrt3 = Math.sqrt(3);
 
+// MARK: - Rich Hover Tooltip Controller
+function showTooltip(ev, { icon, title, sub, detail, color }) {
+  const box = document.getElementById('hoverTooltip');
+  document.getElementById('ttIcon').textContent = icon;
+  document.getElementById('ttIcon').style.background = color || '#734a26';
+  document.getElementById('ttTitle').textContent = title;
+  document.getElementById('ttSub').textContent = sub;
+  document.getElementById('ttSub').style.color = color || '#734a26';
+  document.getElementById('ttDetail').textContent = detail || '';
+  document.getElementById('ttDetail').style.display = detail ? 'block' : 'none';
+  box.style.borderColor = color || '#734a26';
+  box.classList.add('visible');
+  positionTooltip(ev);
+}
+function positionTooltip(ev) {
+  const box = document.getElementById('hoverTooltip');
+  if (!box.classList.contains('visible')) return;
+  const pad = 14;
+  const bw = box.offsetWidth || 280;
+  const bh = box.offsetHeight || 86;
+  let x = ev.clientX + 16;
+  let y = ev.clientY + 16;
+  if (x + bw + pad > window.innerWidth) x = ev.clientX - bw - 16;
+  if (y + bh + pad > window.innerHeight) y = ev.clientY - bh - 16;
+  box.style.left = Math.max(pad, x) + 'px';
+  box.style.top = Math.max(pad, y) + 'px';
+}
+function hideTooltip() {
+  document.getElementById('hoverTooltip').classList.remove('visible');
+}
+
+// MARK: - Board Generation (19 Hexes, 54 Vertices, 72 Edges, 9 Non-Overlapping Harbors)
 function generateBoard() {
   const coords = [
     [0,-2],[1,-2],[2,-2],[2,-1],[2,0],[1,1],[0,2],[-1,2],[-2,2],[-2,1],[-2,0],[-1,-1],
@@ -403,7 +593,6 @@ function generateBoard() {
     hexes.push({id:hid, q, r, cx, cy, terrain:terrains[hid], num:tokens[hid]||null, verts:hVerts, edges:hEdges});
   });
 
-  // 9 non-overlapping coastal harbors
   const coastal = edges.filter(e => e.hexes.length === 1).sort((a,b) => {
     const ma = [(vertices[a.v1].x+vertices[a.v2].x)/2, (vertices[a.v1].y+vertices[a.v2].y)/2];
     const mb = [(vertices[b.v1].x+vertices[b.v2].x)/2, (vertices[b.v1].y+vertices[b.v2].y)/2];
@@ -420,92 +609,209 @@ function generateBoard() {
     const my = (vertices[e.v1].y+vertices[e.v2].y)/2;
     const hc = hexes[e.hexes[0]];
     const dx = mx - hc.cx, dy = my - hc.cy, len = Math.hypot(dx,dy)||1;
-    return { v1:e.v1, v2:e.v2, type:ht, bx: mx + dx/len*0.6, by: my + dy/len*0.6 };
+    return { id:idx, v1:e.v1, v2:e.v2, type:ht, bx: mx + dx/len*0.62, by: my + dy/len*0.62 };
   });
 
-  const desertId = hexes.find(h => h.terrain === 'desert').id;
-  return { hexes, vertices, edges, harbors, desertId };
+  return { hexes, vertices, edges, harbors, desertId: hexes.find(h=>h.terrain==='desert').id };
 }
 
-function resetGame(spectateMode) {
+// MARK: - Configurable Agent Count & Match Startup
+function setAgentCountQuick(count) {
+  const minAI = includeHuman ? 1 : 2;
+  const maxAI = includeHuman ? 5 : 6;
+  aiAgentCount = Math.max(minAI, Math.min(maxAI, count));
+  startMatchWithConfig();
+}
+
+function toggleSpectate() {
+  includeHuman = !includeHuman;
+  if (!includeHuman && aiAgentCount < 2) aiAgentCount = 3;
+  if (includeHuman && aiAgentCount > 5) aiAgentCount = 5;
+  startMatchWithConfig();
+}
+
+function toggleLang() {
+  lang = lang === 'zh' ? 'en' : 'zh';
+  document.getElementById('langBtn').textContent = lang === 'zh' ? 'EN' : '中文';
+  startMatchWithConfig();
+}
+
+function startMatchWithConfig() {
   if (aiTimer) clearTimeout(aiTimer);
-  allAI = spectateMode;
-  document.getElementById('spectateBtn').textContent = allAI ? t('👤 切回真人对局','👤 Play as Human') : t('🤖 全AI观战','🤖 All-AI Arena');
   const board = generateBoard();
-  const players = [
-    { id:0, name: allAI ? t('凯工匠','Artisan Kai') : t('岛主（你）','Navigator (You)'), color:'#c73f35', avatar: allAI ? '🏗️' : '👤', isAI: allAI, badge: allAI ? 'AI' : 'YOU', persona:'expansionist', res:{wood:0,brick:0,wool:0,grain:0,ore:0}, sett:0, city:0, road:0, knights:0, vpCards:0, longest:0 },
-    { id:1, name: t('奥托男爵','Baron Otto'), color:'#296bb8', avatar:'🧭', isAI:true, badge:'AI', persona:'roadBaron', res:{wood:0,brick:0,wool:0,grain:0,ore:0}, sett:0, city:0, road:0, knights:0, vpCards:0, longest:0 },
-    { id:2, name: t('伊索尔德夫人','Lady Isolde'), color:'#298f5c', avatar:'⛵', isAI:true, badge:'LLM', persona:'harborDiplomat', res:{wood:0,brick:0,wool:0,grain:0,ore:0}, sett:0, city:0, road:0, knights:0, vpCards:0, longest:0 },
-    { id:3, name: t('魏学士','Scholar Wei'), color:'#d6941f', avatar:'🦉', isAI:true, badge:'AI', persona:'citadelScholar', res:{wood:0,brick:0,wool:0,grain:0,ore:0}, sett:0, city:0, road:0, knights:0, vpCards:0, longest:0 },
-  ];
+  const players = [];
+  let colorIdx = 0;
+
+  if (includeHuman) {
+    players.push({
+      id: 0,
+      name: t('岛主（你）', 'Navigator (You)'),
+      color: PLAYER_COLORS[colorIdx++],
+      avatar: '👤',
+      isAI: false,
+      badge: 'YOU',
+      style: t('人类指挥官', 'Human Commander'),
+      res: {wood:0,brick:0,wool:0,grain:0,ore:0},
+      sett:0, city:0, road:0, knights:0, vpCards:0, longest:0
+    });
+  }
+
+  for (let i = 0; i < aiAgentCount; i++) {
+    const pSpec = AI_PERSONAS[customPersonas[i] % AI_PERSONAS.length];
+    players.push({
+      id: players.length,
+      name: pSpec[lang],
+      color: PLAYER_COLORS[colorIdx % PLAYER_COLORS.length],
+      avatar: pSpec.avatar,
+      isAI: true,
+      badge: pSpec.badge,
+      style: lang === 'zh' ? pSpec.styleZh : pSpec.styleEn,
+      res: {wood:0,brick:0,wool:0,grain:0,ore:0},
+      sett:0, city:0, road:0, knights:0, vpCards:0, longest:0
+    });
+    colorIdx++;
+  }
+
+  const fwd = players.map(p => p.id);
+  const setupOrder = [...fwd, ...[...fwd].reverse()];
+
   G = {
     board, players,
-    setupOrder: [0,1,2,3,3,2,1,0], setupIdx: 0,
-    cur: 0, turn: 0, phase: 'setupSettlement', anchorV: null,
+    setupOrder, setupIdx: 0,
+    cur: setupOrder[0], turn: 0, phase: 'setupSettlement', anchorV: null,
     robberHex: board.desertId,
     buildings: {}, roads: {},
     longestHolder: null, largestHolder: null,
     buildMode: null, lastDice: null, targetVP: 10,
     feed: []
   };
-  addFeed(null, t('海岛领航员','Harbor Master'), null, t('新海岛生成完成（6/8 不相邻）！请按蛇形顺序放置初始据点与道路。','New fair island ready! Place starting outposts and roads in snake order.'), false, null);
+
+  addFeed(
+    null,
+    t('海岛领航员','Harbor Master'),
+    null,
+    t(`新海岛开启！共 ${players.length} 人（含 ${aiAgentCount} 位 AI Agent）。鼠标悬停任意地块、港口或资源卡可查看详情！`,
+      `New island ready! ${players.length} players (${aiAgentCount} AI Agents). Hover any hex, harbor, vertex, or resource card for live details!`),
+    false,
+    null
+  );
+  renderAgentCountControls();
   renderAll();
   scheduleAI();
 }
 
-function toggleSpectate() { resetGame(!allAI); }
-function toggleLang() {
-  lang = lang === 'zh' ? 'en' : 'zh';
-  document.getElementById('langBtn').textContent = lang === 'zh' ? 'EN' : '中文';
-  resetGame(allAI);
+function renderAgentCountControls() {
+  document.getElementById('agentCountLbl').textContent = t('🤖 AI数:','🤖 Agents:');
+  document.getElementById('configBtn').textContent = t('⚙️ 席位配置','⚙️ Seats');
+  document.getElementById('spectateBtn').textContent = includeHuman ? t('🤖 全AI观战','🤖 All-AI') : t('👤 切回真人','👤 Play Human');
+
+  const minAI = includeHuman ? 1 : 2;
+  const maxAI = includeHuman ? 5 : 6;
+  let html = '';
+  for (let n = minAI; n <= maxAI; n++) {
+    html += `<button class="agent-num-btn ${aiAgentCount===n?'active':''}" onclick="setAgentCountQuick(${n})">${n}</button>`;
+  }
+  document.getElementById('agentCountBtns').innerHTML = html;
 }
 
+// Config Modal
+let draftHuman = true;
+let draftAICount = 3;
+function openConfigModal() {
+  draftHuman = includeHuman;
+  draftAICount = aiAgentCount;
+  renderConfigModal();
+  document.getElementById('configModal').classList.add('open');
+}
+function closeConfigModal() { document.getElementById('configModal').classList.remove('open'); }
+function onCfgToggleHuman() {
+  draftHuman = document.getElementById('cfgHumanCheck').checked;
+  if (!draftHuman && draftAICount < 2) draftAICount = 2;
+  if (draftHuman && draftAICount > 5) draftAICount = 5;
+  renderConfigModal();
+}
+function setDraftAICount(n) { draftAICount = n; renderConfigModal(); }
+function renderConfigModal() {
+  document.getElementById('cfgModalTitle').textContent = t('⚙️ 配置玩家与 AI Agent 数量','⚙️ Configure Players & AI Agent Count');
+  document.getElementById('cfgHumanCheck').checked = draftHuman;
+  document.getElementById('cfgHumanLbl').textContent = t('包含真人玩家（你）','Include Human Player (You)');
+  document.getElementById('cfgAICountLbl').textContent = t('AI Agent 数量：','AI Agents:');
+  document.getElementById('cfgCancelBtn').textContent = t('取消','Cancel');
+  document.getElementById('cfgApplyBtn').textContent = t('⛵ 应用配置并开局','⛵ Apply & Start Match');
+
+  const minAI = draftHuman ? 1 : 2, maxAI = draftHuman ? 5 : 6;
+  let btns = '';
+  for (let n = minAI; n <= maxAI; n++) {
+    btns += `<button class="btn ${draftAICount===n?'btn-gold':''}" style="padding:4px 9px" onclick="setDraftAICount(${n})">${n}</button>`;
+  }
+  document.getElementById('cfgModalCountBtns').innerHTML = btns;
+
+  let rows = '';
+  let ci = 0;
+  if (draftHuman) {
+    rows += `<div class="cfg-row"><span class="dot" style="background:${PLAYER_COLORS[ci++]};width:14px;height:14px"></span><strong>👤 ${t('岛主（你）','Navigator (You)')}</strong><div class="spacer"></div><span class="badge" style="background:var(--emerald)">YOU</span></div>`;
+  }
+  for (let i = 0; i < draftAICount; i++) {
+    const col = PLAYER_COLORS[ci++ % PLAYER_COLORS.length];
+    const selIdx = customPersonas[i] % AI_PERSONAS.length;
+    const opts = AI_PERSONAS.map((p, idx) => `<option value="${idx}" ${idx===selIdx?'selected':''}>${p.avatar} ${p[lang]} (${lang==='zh'?p.styleZh:p.styleEn})</option>`).join('');
+    rows += `<div class="cfg-row">
+      <span class="dot" style="background:${col};width:14px;height:14px"></span>
+      <span style="font-size:12px;font-weight:700">Agent #${i+1}</span>
+      <select class="cfg-select" style="flex:1" onchange="customPersonas[${i}]=Number(this.value)">${opts}</select>
+    </div>`;
+  }
+  document.getElementById('cfgSeatRows').innerHTML = rows;
+}
+function applyConfigAndStart() {
+  includeHuman = draftHuman;
+  aiAgentCount = draftAICount;
+  closeConfigModal();
+  startMatchWithConfig();
+}
+
+// MARK: - Core Game Mechanics
 function addFeed(pid, speaker, color, text, isTalk, thought) {
-  G.feed.unshift({ id: Math.random().toString(36).slice(2), turn: G.turn, speaker, color, text, isTalk, thought, isLLM: pid===2 });
+  const isLLM = pid !== null && G.players[pid] && G.players[pid].badge === 'LLM';
+  G.feed.unshift({ turn: G.turn, speaker, color, text, isTalk, thought, isLLM });
   if (G.feed.length > 60) G.feed.pop();
 }
-
-function canAfford(p, cost) {
-  return Object.entries(cost).every(([k,v]) => (p.res[k]||0) >= v);
-}
-function spend(p, cost) {
-  Object.entries(cost).forEach(([k,v]) => p.res[k] -= v);
-}
-function totalCards(p) { return RES_LIST.reduce((s,r)=>s+p.res[r],0); }
-function visibleVP(pid) {
-  const p = G.players[pid];
-  return p.sett + p.city*2 + (G.longestHolder===pid?2:0) + (G.largestHolder===pid?2:0);
-}
-function totalVP(pid) { return visibleVP(pid) + G.players[pid].vpCards; }
-
-function legalSetupVerts() {
-  return G.board.vertices.filter(v => !G.buildings[v.id] && !v.adjV.some(n => G.buildings[n])).map(v=>v.id);
-}
-function legalSetupEdges(vid) {
-  return G.board.vertices[vid].adjE.filter(eid => G.roads[eid] === undefined);
-}
-function legalRoads(pid) {
+const canAfford = (p, cost) => Object.entries(cost).every(([k,v]) => (p.res[k]||0) >= v);
+const spend = (p, cost) => Object.entries(cost).forEach(([k,v]) => p.res[k] -= v);
+const totalCards = p => RES_LIST.reduce((s,r) => s + p.res[r], 0);
+const visibleVP = pid => { const p = G.players[pid]; return p.sett + p.city*2 + (G.longestHolder===pid?2:0) + (G.largestHolder===pid?2:0); };
+const totalVP = pid => visibleVP(pid) + G.players[pid].vpCards;
+const legalSetupVerts = () => G.board.vertices.filter(v => !G.buildings[v.id] && !v.adjV.some(n => G.buildings[n])).map(v => v.id);
+const legalSetupEdges = vid => G.board.vertices[vid].adjE.filter(eid => G.roads[eid] === undefined);
+const legalRoads = pid => {
   if (G.players[pid].road >= 15) return [];
   const conn = v => (G.buildings[v] && G.buildings[v].pid===pid) || (!G.buildings[v] && G.board.vertices[v].adjE.some(e=>G.roads[e]===pid));
   return G.board.edges.filter(e => G.roads[e.id]===undefined && (conn(e.v1)||conn(e.v2))).map(e=>e.id);
-}
-function legalSetts(pid) {
-  if (G.players[pid].sett >= 5) return [];
-  return G.board.vertices.filter(v => !G.buildings[v.id] && !v.adjV.some(n=>G.buildings[n]) && v.adjE.some(e=>G.roads[e]===pid)).map(v=>v.id);
-}
-function legalCities(pid) {
-  if (G.players[pid].city >= 4) return [];
-  return Object.entries(G.buildings).filter(([,b])=>b.pid===pid && b.kind==='settlement').map(([k])=>Number(k));
-}
+};
+const legalSetts = pid => G.players[pid].sett >= 5 ? [] : G.board.vertices.filter(v => !G.buildings[v.id] && !v.adjV.some(n=>G.buildings[n]) && v.adjE.some(e=>G.roads[e]===pid)).map(v=>v.id);
+const legalCities = pid => G.players[pid].city >= 4 ? [] : Object.entries(G.buildings).filter(([,b])=>b.pid===pid && b.kind==='settlement').map(([k])=>Number(k));
+
 function bestRate(pid, res) {
   let rate = 4;
-  Object.entries(G.buildings).forEach(([vid,b])=>{
-    if (b.pid!==pid) return;
+  Object.entries(G.buildings).forEach(([vid,b]) => {
+    if (b.pid !== pid) return;
     const h = G.board.vertices[vid].harbor;
     if (h === res) rate = 2;
     else if (h === '3:1' && rate > 3) rate = 3;
   });
   return rate;
+}
+function expectedPips(pid, res) {
+  let sum = 0;
+  Object.entries(G.buildings).forEach(([vid,b]) => {
+    if (b.pid !== pid) return;
+    const mult = b.kind === 'city' ? 2 : 1;
+    G.board.vertices[vid].hexes.forEach(hid => {
+      const h = G.board.hexes[hid];
+      if (TERRAIN_META[h.terrain].res === res && hid !== G.robberHex) sum += (PIPS[h.num]||0) * mult;
+    });
+  });
+  return sum;
 }
 
 function recalcLongest() {
@@ -535,10 +841,10 @@ function recalcLongest() {
   });
   const maxL = Math.max(...G.players.map(p=>p.longest));
   if (maxL >= 5) {
-    const leaders = G.players.filter(p=>p.longest===maxL);
-    if (leaders.length === 1 && (G.longestHolder === null || maxL > G.players[G.longestHolder].longest)) {
-      G.longestHolder = leaders[0].id;
-      addFeed(leaders[0].id, leaders[0].name, leaders[0].color, t('荣膺【最长商道 (+2 VP)】！','Claimed [Longest Trade Route (+2 VP)]!'), false, null);
+    const ls = G.players.filter(p=>p.longest===maxL);
+    if (ls.length === 1 && (G.longestHolder === null || maxL > G.players[G.longestHolder].longest)) {
+      G.longestHolder = ls[0].id;
+      addFeed(ls[0].id, ls[0].name, ls[0].color, t('荣膺【最长商道 (+2 VP)】！','Claimed [Longest Trade Route (+2 VP)]!'), false, null);
     }
   }
 }
@@ -558,10 +864,9 @@ function placeSetupSett(vid) {
   const p = G.players[G.cur];
   G.buildings[vid] = { pid: p.id, kind: 'settlement' };
   p.sett++;
-  const round = G.setupIdx < 4 ? 1 : 2;
-  if (round === 2) {
+  if (G.setupIdx >= G.players.length) {
     G.board.vertices[vid].hexes.forEach(hid => {
-      const r = TERRAIN_TO_RES[G.board.hexes[hid].terrain];
+      const r = TERRAIN_META[G.board.hexes[hid].terrain].res;
       if (r) p.res[r]++;
     });
   }
@@ -591,8 +896,7 @@ function placeSetupRoad(eid) {
 
 function rollDice() {
   if (G.phase !== 'preRoll') return;
-  const d1 = 1 + Math.floor(Math.random()*6), d2 = 1 + Math.floor(Math.random()*6);
-  const sum = d1 + d2;
+  const d1 = 1 + Math.floor(Math.random()*6), d2 = 1 + Math.floor(Math.random()*6), sum = d1 + d2;
   G.lastDice = [d1, d2];
   const p = G.players[G.cur];
   if (sum === 7) {
@@ -600,19 +904,19 @@ function rollDice() {
       const tc = totalCards(pl);
       if (tc > 7) {
         let drop = Math.floor(tc/2);
-        while (drop > 0) {
-          const rich = RES_LIST.reduce((a,b)=>pl.res[a]>=pl.res[b]?a:b);
-          pl.res[rich]--; drop--;
+        while (drop-- > 0) {
+          const rich = RES_LIST.reduce((a,b) => pl.res[a] >= pl.res[b] ? a : b);
+          pl.res[rich]--;
         }
       }
     });
-    addFeed(p.id, p.name, p.color, t(`掷出 7 点！海盗出没，请移动海盗。`, `Rolled 7! The Bandit stirs — move the Bandit.`), false, null);
+    addFeed(p.id, p.name, p.color, t('掷出 7 点！海盗出没，请移动海盗。','Rolled 7! Move the Bandit.'), false, null);
     G.phase = 'movingRobber';
   } else {
     let notes = [];
     G.board.hexes.forEach(h => {
       if (h.num !== sum || h.id === G.robberHex) return;
-      const r = TERRAIN_TO_RES[h.terrain]; if (!r) return;
+      const r = TERRAIN_META[h.terrain].res; if (!r) return;
       h.verts.forEach(vid => {
         const b = G.buildings[vid];
         if (!b) return;
@@ -638,38 +942,33 @@ function moveRobber(hid) {
     const pool = RES_LIST.flatMap(r => Array(vic.res[r]).fill(r));
     const stolen = pool[Math.floor(Math.random()*pool.length)];
     vic.res[stolen]--; p.res[stolen]++;
-    addFeed(p.id, p.name, p.color, t(`海盗封锁了地块 #${hid} 并从 ${vic.name} 处夺走 1 张牌！`, `Moved Bandit to hex #${hid} and stole 1 card from ${vic.name}!`), false, null);
+    addFeed(p.id, p.name, p.color, t(`海盗封锁地块 #${hid} 并从 ${vic.name} 夺走 1 张牌！`, `Moved Bandit to #${hid}, stole 1 card from ${vic.name}!`), false, null);
   }
   G.phase = 'main';
   renderAll();
   scheduleAI();
 }
 
-function setBuildMode(m) {
-  G.buildMode = G.buildMode === m ? null : m;
-  renderAll();
-}
-
+function setBuildMode(m) { G.buildMode = G.buildMode === m ? null : m; renderAll(); }
 function buyDevCard() {
   const p = G.players[G.cur];
   if (G.phase !== 'main' || !canAfford(p, COSTS.dev)) return;
   spend(p, COSTS.dev);
   if (Math.random() < 0.35) {
     p.vpCards++;
-    addFeed(p.id, p.name, p.color, t('购买进步卡并获得【海岛丰碑 +1 VP】！','Purchased Progress Card: [Monument +1 VP]!'), false, null);
+    addFeed(p.id, p.name, p.color, t('购得【海岛丰碑 +1 VP】！','Purchased [Monument +1 VP]!'), false, null);
   } else {
     p.knights++;
     if (p.knights >= 3 && (G.largestHolder === null || p.knights > G.players[G.largestHolder].knights)) {
       G.largestHolder = p.id;
       addFeed(p.id, p.name, p.color, t('荣膺【最大卫队 (+2 VP)】！','Claimed [Largest Guard (+2 VP)]!'), false, null);
     } else {
-      addFeed(p.id, p.name, p.color, t('购买了 1 张【巡岛卫兵】进步卡。','Purchased an [Island Guard] Progress Card.'), false, null);
+      addFeed(p.id, p.name, p.color, t('购得【巡岛卫兵】进步卡。','Purchased [Island Guard] card.'), false, null);
     }
   }
   checkWin();
   renderAll();
 }
-
 function endTurn() {
   if (G.phase !== 'main') return;
   G.buildMode = null;
@@ -680,62 +979,52 @@ function endTurn() {
   scheduleAI();
 }
 
-function scoreVertex(vid) {
-  const v = G.board.vertices[vid];
-  return v.hexes.reduce((s,h)=>s+(PIPS[G.board.hexes[h].num]||0)*2.5, 0) + (v.harbor ? 3.5 : 0);
-}
+const scoreVertex = vid => G.board.vertices[vid].hexes.reduce((s,h)=>s+(PIPS[G.board.hexes[h].num]||0)*2.5,0) + (G.board.vertices[vid].harbor ? 3.5 : 0);
 
 function scheduleAI() {
   if (aiTimer) clearTimeout(aiTimer);
-  if (!G || G.phase === 'gameOver') return;
-  const p = G.players[G.cur];
-  if (!p.isAI) return;
-  aiTimer = setTimeout(() => runAIStep(p), allAI ? 380 : 650);
+  if (!G || G.phase === 'gameOver' || !G.players[G.cur].isAI) return;
+  aiTimer = setTimeout(() => runAIStep(G.players[G.cur]), includeHuman ? 600 : 340);
 }
 
 function runAIStep(p) {
   if (G.phase === 'setupSettlement') {
     const best = legalSetupVerts().sort((a,b)=>scoreVertex(b)-scoreVertex(a))[0];
     const pips = G.board.vertices[best].hexes.reduce((s,h)=>s+(PIPS[G.board.hexes[h].num]||0),0);
-    addFeed(p.id, p.name, p.color, t(`这处 ${pips} 点高产交汇点正合我意！`, `This ${pips}-pip intersection fits my strategy perfectly!`), true,
-      t(`评估全岛顶点概率与港口收益，顶点 #${best} 得分最高 (${scoreVertex(best).toFixed(1)})。`, `Scored all open vertices; #${best} ranked highest (${scoreVertex(best).toFixed(1)}).`));
+    addFeed(p.id, p.name, p.color, t(`这处 ${pips} 点高产交汇点正合我意！`, `This ${pips}-pip spot fits my strategy!`), true,
+      t(`评估全岛顶点概率与港口收益，顶点 #${best} 得分最高 (${scoreVertex(best).toFixed(1)})。`, `Vertex #${best} ranked highest (${scoreVertex(best).toFixed(1)}).`));
     placeSetupSett(best);
   } else if (G.phase === 'setupRoad') {
-    const eid = legalSetupEdges(G.anchorV)[0];
-    placeSetupRoad(eid);
+    placeSetupRoad(legalSetupEdges(G.anchorV)[0]);
   } else if (G.phase === 'preRoll') {
     rollDice();
   } else if (G.phase === 'movingRobber') {
     const bestH = G.board.hexes.filter(h=>h.id!==G.robberHex).sort((a,b)=>{
-      const sc = h => h.verts.reduce((s,v)=>{
-        const bld = G.buildings[v]; if (!bld) return s;
-        return s + (bld.pid===p.id ? -12 : (PIPS[h.num]||0)*(bld.kind==='city'?2:1)*(1+visibleVP(bld.pid)*0.25));
-      },0);
+      const sc = h => h.verts.reduce((s,v)=>{ const bld = G.buildings[v]; return !bld ? s : s + (bld.pid===p.id ? -12 : (PIPS[h.num]||0)*(bld.kind==='city'?2:1)*(1+visibleVP(bld.pid)*0.25)); },0);
       return sc(b)-sc(a);
     })[0];
-    addFeed(p.id, p.name, p.color, t('海盗去领跑者那边转转吧！','Sending the Bandit to slow down the front-runner!'), true,
-      t(`目标地块 #${bestH.id}（点数 ${bestH.num||'-'}）对对手产出干扰最大且不伤己方。`, `Hex #${bestH.id} maximizes rival disruption with zero self-block.`));
+    addFeed(p.id, p.name, p.color, t('海盗去领跑者那边转转吧！','Sending the Bandit to the leader!'), true,
+      t(`地块 #${bestH.id}（点数 ${bestH.num||'-'}）对对手干扰最大且不伤己方。`, `Hex #${bestH.id} maximizes rival disruption.`));
     moveRobber(bestH.id);
   } else if (G.phase === 'main') {
-    // AI builds greedily: City > Settlement > Road > DevCard > Bank Trade > End Turn
     if (canAfford(p, COSTS.city) && legalCities(p.id).length) {
       const vid = legalCities(p.id).sort((a,b)=>scoreVertex(b)-scoreVertex(a))[0];
       spend(p, COSTS.city); G.buildings[vid].kind='city'; p.sett--; p.city++;
-      addFeed(p.id, p.name, p.color, t('宏伟城堡竣工，产量翻倍！','Citadel complete — double harvest incoming!'), true, t(`优先升级高产顶点 #${vid} 为城堡。`,`Upgraded highest-pip outpost #${vid} to Citadel.`));
+      addFeed(p.id, p.name, p.color, t('宏伟城堡竣工，产量翻倍！','Citadel complete — double harvest!'), true, t(`升级高产据点 #${vid}。`,`Upgraded outpost #${vid} to Citadel.`));
       if (!checkWin()) { renderAll(); scheduleAI(); return; }
       renderAll(); return;
     }
     if (canAfford(p, COSTS.settlement) && legalSetts(p.id).length) {
       const vid = legalSetts(p.id).sort((a,b)=>scoreVertex(b)-scoreVertex(a))[0];
       spend(p, COSTS.settlement); G.buildings[vid]={pid:p.id,kind:'settlement'}; p.sett++; recalcLongest();
-      addFeed(p.id, p.name, p.color, t('新据点落成，继续扩张！','Another Outpost established on the isle!'), true, t(`顶点 #${vid} 拓展资源覆盖率。`,`Expanded to vertex #${vid} for fresh production.`));
+      addFeed(p.id, p.name, p.color, t('新据点落成，版图扩大！','New Outpost established!'), true, t(`扩张至顶点 #${vid}。`,`Expanded to vertex #${vid}.`));
       if (!checkWin()) { renderAll(); scheduleAI(); return; }
       renderAll(); return;
     }
-    if (canAfford(p, COSTS.road) && legalRoads(p.id).length && (legalSetts(p.id).length === 0 || p.longest < 5)) {
+    if (canAfford(p, COSTS.road) && legalRoads(p.id).length && (legalSetts(p.id).length===0 || p.longest < 5)) {
       const eid = legalRoads(p.id)[0];
       spend(p, COSTS.road); G.roads[eid]=p.id; p.road++; recalcLongest();
-      addFeed(p.id, p.name, p.color, t(`修建了道路（当前最长 ${p.longest}）。`,`Built a road (route length ${p.longest}).`), false, null);
+      addFeed(p.id, p.name, p.color, t(`修建道路（当前最长 ${p.longest}）。`,`Built road (length ${p.longest}).`), false, null);
       if (!checkWin()) { renderAll(); scheduleAI(); return; }
       renderAll(); return;
     }
@@ -744,13 +1033,12 @@ function runAIStep(p) {
       if (G.phase !== 'gameOver') scheduleAI();
       return;
     }
-    // Try bank trade if rich in one resource
     for (const r of RES_LIST) {
       const rate = bestRate(p.id, r);
       if (p.res[r] >= rate) {
         const need = RES_LIST.filter(x=>x!==r).sort((a,b)=>p.res[a]-p.res[b])[0];
         p.res[r] -= rate; p.res[need]++;
-        addFeed(p.id, p.name, p.color, t(`港口 ${rate}:1 兑换了 1${RES_META[need].emoji}。`,`Harbor traded ${rate}:1 for 1${RES_META[need].emoji}.`), false, null);
+        addFeed(p.id, p.name, p.color, t(`港口 ${rate}:1 换得 1${RES_META[need].emoji}。`,`Harbor traded ${rate}:1 for 1${RES_META[need].emoji}.`), false, null);
         renderAll(); scheduleAI(); return;
       }
     }
@@ -758,7 +1046,7 @@ function runAIStep(p) {
   }
 }
 
-// Trade Modal Logic
+// MARK: - Trade Modal
 function openTradeModal() {
   tradeOffer = {wood:0,brick:0,wool:0,grain:0,ore:0};
   tradeReq = {wood:0,brick:0,wool:0,grain:0,ore:0};
@@ -769,56 +1057,55 @@ function openTradeModal() {
 function closeTradeModal() { document.getElementById('tradeModal').classList.remove('open'); }
 function renderTradeModal() {
   const p = G.players[0];
-  document.getElementById('tradeTitle').textContent = t('⚖️ 与 AI Agent 交易谈判 & 港口兑换','⚖️ Negotiate with AI Agents & Harbor Bank');
+  document.getElementById('tradeTitle').textContent = t('⚖️ 与 AI Agent 交易谈判 & 港口兑换','⚖️ Negotiate with AI Agents & Harbor');
   document.getElementById('offerHdr').textContent = t('你给出','You Offer');
   document.getElementById('reqHdr').textContent = t('你换取','You Request');
-  const buildCtrl = (obj, containerId, isOffer) => {
-    document.getElementById(containerId).innerHTML = RES_LIST.map(r => `
+  const buildCtrl = (obj, cid, isOff) => {
+    document.getElementById(cid).innerHTML = RES_LIST.map(r => `
       <div class="trade-row">
-        <span>${RES_META[r].emoji} ${RES_META[r][lang]} ${isOffer?`(${p.res[r]})`:''}</span>
+        <span><span class="cost-pill" style="background:${RES_META[r].color}">${RES_META[r].emoji} ${RES_META[r][lang]}</span> ${isOff?`(${p.res[r]})`:''}</span>
         <div class="stepper">
-          <button class="step-btn" onclick="stepTrade('${isOffer?'off':'req'}','${r}',-1)">-</button>
+          <button class="step-btn" onclick="stepTrade('${isOff?'off':'req'}','${r}',-1)">-</button>
           <strong style="width:18px;text-align:center">${obj[r]}</strong>
-          <button class="step-btn" onclick="stepTrade('${isOffer?'off':'req'}','${r}',1)">+</button>
+          <button class="step-btn" onclick="stepTrade('${isOff?'off':'req'}','${r}',1)">+</button>
         </div>
       </div>`).join('');
   };
   buildCtrl(tradeOffer, 'offerControls', true);
   buildCtrl(tradeReq, 'reqControls', false);
 }
-function stepTrade(kind, r, d) {
+function stepTrade(k, r, d) {
   const p = G.players[0];
-  if (kind==='off') tradeOffer[r] = Math.max(0, Math.min(p.res[r], tradeOffer[r]+d));
+  if (k==='off') tradeOffer[r] = Math.max(0, Math.min(p.res[r], tradeOffer[r]+d));
   else tradeReq[r] = Math.max(0, Math.min(3, tradeReq[r]+d));
   renderTradeModal();
 }
 function sendTradeProposal() {
-  const offSum = RES_LIST.reduce((s,r)=>s+tradeOffer[r],0);
-  const reqSum = RES_LIST.reduce((s,r)=>s+tradeReq[r],0);
+  const offSum = RES_LIST.reduce((s,r)=>s+tradeOffer[r],0), reqSum = RES_LIST.reduce((s,r)=>s+tradeReq[r],0);
   if (!offSum || !reqSum) return;
   const pitch = document.getElementById('pitchInput').value.trim();
-  const repliesEl = document.getElementById('tradeReplies');
-  repliesEl.innerHTML = '';
-  G.players.slice(1).forEach(ai => {
+  const el = document.getElementById('tradeReplies');
+  el.innerHTML = '';
+  G.players.filter(pl => pl.id !== 0).forEach(ai => {
     const canGive = RES_LIST.every(r => ai.res[r] >= tradeReq[r]);
-    let accepted = canGive && (offSum >= reqSum) && (visibleVP(0) < 8 || offSum > reqSum);
-    let msg = !canGive
-      ? t('我手头正好缺这批资源，下回合再谈。','I do not have those resources right now.')
-      : accepted
-        ? (pitch ? t(`冲你这句话，成交！愿海风保佑双方！`,`With that pitch — deal! Fair winds to us both!`) : t('条件公道，我同意这笔交易！','Fair bargain — I accept!'))
-        : t('你目前积分领先，这笔报价对我不够划算，先婉拒。','You are ahead in VP and the margin is thin — I pass.');
-    addFeed(ai.id, ai.name, ai.color, msg, true, accepted ? t('资源互补且净收益 ≥ 0，接受交易。','Complementary resources with positive net value.') : t('库存不足或风险高于收益，婉拒。','Insufficient stock or unfavorable margin.'));
+    const ok = canGive && (offSum >= reqSum) && (visibleVP(0) < 8 || offSum > reqSum);
+    const msg = !canGive
+      ? t('我手头正好缺这批资源，下次再谈。','Short on those resources right now.')
+      : ok
+        ? (pitch ? t('冲你这句话，成交！愿海风护佑双方！','With that pitch — deal!') : t('条件公道，同意成交！','Fair bargain — accepted!'))
+        : t('你目前积分领先，先婉拒。','You are leading in VP — I pass.');
+    addFeed(ai.id, ai.name, ai.color, msg, true, ok ? t('资源互补且净收益 ≥ 0。','Complementary resources with net gain.') : t('库存不足或警惕领跑者。','Insufficient stock or leader caution.'));
     const card = document.createElement('div');
     card.className = 'reply-card';
     card.innerHTML = `<strong>${ai.avatar} ${ai.name}</strong> ${ai.badge==='LLM'?'<span class="badge" style="background:var(--violet)">LLM</span>':''}<div style="margin:4px 0">“${msg}”</div>` +
-      (accepted ? `<button class="btn btn-green" onclick="finalizeDeal(${ai.id})">${t('确认与 '+ai.name+' 成交','Finalize Deal')}</button>` : `<span style="color:var(--muted);font-size:11px">${t('已婉拒','Declined')}</span>`);
-    repliesEl.appendChild(card);
+      (ok ? `<button class="btn btn-green" onclick="finalizeDeal(${ai.id})">${t('确认与 '+ai.name+' 成交','Finalize Deal')}</button>` : `<span style="color:var(--muted);font-size:11px">${t('已婉拒','Declined')}</span>`);
+    el.appendChild(card);
   });
   renderAll();
 }
 function finalizeDeal(aiId) {
   const me = G.players[0], ai = G.players[aiId];
-  RES_LIST.forEach(r => { me.res[r] -= tradeOffer[r]; ai.res[r] += tradeOffer[r]; ai.res[r] -= tradeReq[r]; me.res[r] += tradeReq[r]; });
+  RES_LIST.forEach(r => { me.res[r]-=tradeOffer[r]; ai.res[r]+=tradeOffer[r]; ai.res[r]-=tradeReq[r]; me.res[r]+=tradeReq[r]; });
   addFeed(0, me.name, me.color, t(`与 ${ai.name} 达成资源交易！`, `Completed trade with ${ai.name}!`), false, null);
   closeTradeModal();
   renderAll();
@@ -827,7 +1114,7 @@ function quickBankTrade() {
   const me = G.players[0];
   const give = RES_LIST.find(r => me.res[r] >= bestRate(0, r));
   const want = RES_LIST.find(r => tradeReq[r] > 0 && r !== give);
-  if (!give || !want) { alert(t('请先持有足够同种资源（4张或港口2/3张）并在右侧选择想要换取的 1 种资源。','Hold enough of 1 resource (4, or 2/3 at a harbor) and pick 1 desired resource on the right.')); return; }
+  if (!give || !want) { alert(t('需持有足够同种资源（4张或港口2/3张）并在右侧选1种目标资源。','Hold enough of 1 resource (4, or 2/3 at harbor) and pick 1 desired resource on the right.')); return; }
   const rate = bestRate(0, give);
   me.res[give] -= rate; me.res[want]++;
   addFeed(0, me.name, me.color, t(`港口兑换 ${rate}${RES_META[give].emoji} → 1${RES_META[want].emoji}。`, `Harbor traded ${rate}${RES_META[give].emoji} → 1${RES_META[want].emoji}.`), false, null);
@@ -835,13 +1122,25 @@ function quickBankTrade() {
   renderAll();
 }
 
-// Rendering UI + Canvas Board
-let geoCache = { cx:0, cy:0, R:40 };
+// MARK: - Render UI & Color-Coded Cost Buttons
+function costPillsHTML(cost) {
+  return `<div class="cost-pills">` + Object.entries(cost).map(([r, amt]) =>
+    `<span class="cost-pill" style="background:${RES_META[r].color}">${RES_META[r].emoji}${amt>1?`×${amt}`:''}</span>`
+  ).join('') + `</div>`;
+}
+
+function buildTooltipPayload(icon, title, cost, effect, player) {
+  const parts = Object.entries(cost).map(([r, req]) => {
+    const have = player.res[r] || 0;
+    return `${RES_META[r].emoji}${RES_META[r][lang]}×${req} ${have>=req ? '✓' : `(${t('缺','need')} ${req-have})`}`;
+  });
+  return { icon, title, sub: parts.join('  '), detail: effect, color: canAfford(player, cost) ? '#298f5c' : '#734a26' };
+}
 
 function renderAll() {
   const p = G.players[G.cur];
   document.getElementById('activeDot').style.background = p.color;
-  const phaseMap = {
+  const pm = {
     setupSettlement: t(`开局 · ${p.name}：点击金色圆点建据点`, `Setup · ${p.name}: Tap golden dot for Outpost`),
     setupRoad: t(`开局 · ${p.name}：点击金色边线修道路`, `Setup · ${p.name}: Tap glowing edge for Road`),
     preRoll: t(`第 ${G.turn} 回合 · ${p.name}：请掷骰子`, `Turn ${G.turn} · ${p.name}: Roll Dice`),
@@ -849,7 +1148,7 @@ function renderAll() {
     main: t(`第 ${G.turn} 回合 · ${p.name}：建造 / 谈判 / 结束回合`, `Turn ${G.turn} · ${p.name}: Build, Trade, or End Turn`),
     gameOver: t(`🏆 ${p.name} 赢得海岛胜利！`, `🏆 ${p.name} Wins IsleCraft!`)
   };
-  document.getElementById('phaseBanner').textContent = phaseMap[G.phase];
+  document.getElementById('phaseBanner').textContent = pm[G.phase];
 
   if (G.lastDice) {
     document.getElementById('diceBox').style.display = 'flex';
@@ -860,14 +1159,34 @@ function renderAll() {
     document.getElementById('diceBox').style.display = 'none';
   }
 
-  // Hand chips (player 0 or active player)
-  const handP = G.players[0];
-  document.getElementById('handChips').innerHTML = RES_LIST.map(r => `
-    <div class="res-chip" style="border-color:${handP.res[r]>0?RES_META[r].color:'var(--parchment-edge)'}">
-      <span>${RES_META[r].emoji}</span>
-      <span class="num">${handP.res[r]}</span>
-      <span class="lbl">${RES_META[r][lang]}</span>
-    </div>`).join('');
+  // Vivid Color-Coded Resource Cards with Hover Inspection!
+  const handP = includeHuman ? G.players[0] : G.players[G.cur];
+  const chipsContainer = document.getElementById('handChips');
+  chipsContainer.innerHTML = '';
+  RES_LIST.forEach(r => {
+    const m = RES_META[r];
+    const cnt = handP.res[r];
+    const rate = bestRate(handP.id, r);
+    const pips = expectedPips(handP.id, r);
+    const card = document.createElement('div');
+    card.className = 'res-card' + (cnt === 0 ? ' empty' : '');
+    card.style.background = `linear-gradient(150deg, ${m.top}, ${m.bot})`;
+    card.innerHTML = `
+      <div class="count-pill" style="border-color:${m.bot}">${cnt}</div>
+      <div class="icon-ring">${m.emoji}</div>
+      <div class="lbl">${m[lang]}</div>
+    `;
+    card.addEventListener('mouseenter', ev => showTooltip(ev, {
+      icon: m.emoji,
+      title: `${m[lang]} (${m.en}) · ${t(`持有 ${cnt} 张`, `In Hand: ${cnt}`)}`,
+      sub: t(`港口汇率 ${rate}:1 · 当前地块产出点数 ${pips}`, `Harbor Rate ${rate}:1 · Active Yield Pips ${pips}`),
+      detail: lang === 'zh' ? m.usageZh : m.usageEn,
+      color: m.color
+    }));
+    card.addEventListener('mousemove', positionTooltip);
+    card.addEventListener('mouseleave', hideTooltip);
+    chipsContainer.appendChild(card);
+  });
 
   const isHumanTurn = !p.isAI && G.phase !== 'gameOver';
   const tb = document.getElementById('turnButtons');
@@ -883,30 +1202,49 @@ function renderAll() {
   const showBuild = isHumanTurn && G.phase === 'main';
   document.getElementById('buildRow').style.display = showBuild ? 'flex' : 'none';
   if (showBuild) {
-    document.getElementById('btnRoad').disabled = !(canAfford(p,COSTS.road) && legalRoads(p.id).length);
-    document.getElementById('btnSett').disabled = !(canAfford(p,COSTS.settlement) && legalSetts(p.id).length);
-    document.getElementById('btnCity').disabled = !(canAfford(p,COSTS.city) && legalCities(p.id).length);
-    document.getElementById('btnCard').disabled = !canAfford(p,COSTS.dev);
-    ['road','settlement','city'].forEach((m,i)=>{
-      const el = document.getElementById(['btnRoad','btnSett','btnCity'][i]);
-      el.classList.toggle('btn-gold', G.buildMode === m);
-    });
+    const setupBuildBtn = (id, mode, icon, label, cost, effect, enabled) => {
+      const el = document.getElementById(id);
+      el.innerHTML = `<span>${icon} ${label}</span>${costPillsHTML(cost)}`;
+      el.disabled = !enabled;
+      el.classList.toggle('btn-gold', mode && G.buildMode === mode);
+      el.onmouseenter = ev => showTooltip(ev, buildTooltipPayload(icon, label, cost, effect, p));
+      el.onmousemove = positionTooltip;
+      el.onmouseleave = hideTooltip;
+    };
+    setupBuildBtn('btnRoad', 'road', '🛤️', t('修路','Road'), COSTS.road, t('扩张领地；≥5 条夺最长商道 (+2 VP)','Connects sites; ≥5 claims Longest Route (+2 VP)'), canAfford(p,COSTS.road) && legalRoads(p.id).length);
+    setupBuildBtn('btnSett', 'settlement', '🏠', t('建据点','Outpost'), COSTS.settlement, t('+1 VP，每次匹配骰点产 1 张资源','+1 VP, yields 1 card per matching roll'), canAfford(p,COSTS.settlement) && legalSetts(p.id).length);
+    setupBuildBtn('btnCity', 'city', '🏰', t('升城堡','Citadel'), COSTS.city, t('升级己方据点，+1 VP 且产出翻倍','Upgrades Outpost (+1 VP & 2× yield)'), canAfford(p,COSTS.city) && legalCities(p.id).length);
+    setupBuildBtn('btnCard', null, '📜', t('进步卡','Progress Card'), COSTS.dev, t('抽巡岛卫兵或隐藏胜利点丰碑','Draw Island Guard or hidden VP Monument'), canAfford(p,COSTS.dev));
+    document.getElementById('btnTrade').textContent = t('⚖️ AI 谈判 / 港口贸易','⚖️ Trade & Agents');
   }
 
-  // Players list
-  document.getElementById('playersList').innerHTML = G.players.map(pl => {
-    const vp = (pl.id===0 || G.phase==='gameOver') ? totalVP(pl.id) : visibleVP(pl.id);
+  // Players Scoreboard with Hover Details
+  const plBox = document.getElementById('playersList');
+  plBox.innerHTML = '';
+  G.players.forEach(pl => {
+    const vp = (!pl.isAI || G.phase === 'gameOver') ? totalVP(pl.id) : visibleVP(pl.id);
     const badgeBg = pl.badge==='LLM' ? 'var(--violet)' : (pl.badge==='YOU' ? 'var(--emerald)' : 'var(--oak-mid)');
-    return `
-      <div class="player-card ${pl.id===G.cur?'active':''}">
-        <div class="avatar" style="background:${pl.color}">${pl.avatar}</div>
-        <div class="p-info">
-          <div class="p-name">${pl.name} <span class="badge" style="background:${badgeBg}">${pl.badge}</span></div>
-          <div class="p-stats">🃏${totalCards(pl)} 🛤️${pl.longest} 🛡️${pl.knights} ${G.longestHolder===pl.id?'👑🛤️':''} ${G.largestHolder===pl.id?'👑🛡️':''}</div>
-        </div>
-        <div class="vp-box"><strong>${vp}</strong><span>VP</span></div>
-      </div>`;
-  }).join('');
+    const card = document.createElement('div');
+    card.className = 'player-card' + (pl.id===G.cur ? ' active' : '');
+    card.innerHTML = `
+      <div class="avatar" style="background:${pl.color}">${pl.avatar}</div>
+      <div class="p-info">
+        <div class="p-name">${pl.name} <span class="badge" style="background:${badgeBg}">${pl.badge}</span></div>
+        <div class="p-stats">🃏${totalCards(pl)} 🛤️${pl.longest} 🛡️${pl.knights} ${G.longestHolder===pl.id?'👑🛤️':''} ${G.largestHolder===pl.id?'👑🛡️':''}</div>
+      </div>
+      <div class="vp-box"><strong>${vp}</strong><span>VP</span></div>`;
+    card.addEventListener('mouseenter', ev => showTooltip(ev, {
+      icon: pl.avatar,
+      title: `${pl.name} · ${vp} VP`,
+      sub: pl.style,
+      detail: t(`据点 ${pl.sett} · 城堡 ${pl.city} · 道路最长 ${pl.longest} · 卫兵 ${pl.knights} · 手牌 ${totalCards(pl)} 张`,
+                `Outposts ${pl.sett} · Citadels ${pl.city} · Route ${pl.longest} · Guards ${pl.knights} · ${totalCards(pl)} cards`),
+      color: pl.color
+    }));
+    card.addEventListener('mousemove', positionTooltip);
+    card.addEventListener('mouseleave', hideTooltip);
+    plBox.appendChild(card);
+  });
 
   // Feed
   document.getElementById('feedTitle').textContent = t('💬 AI 外交与海岛日志','💬 Agent Diplomacy & Log');
@@ -926,6 +1264,23 @@ function renderAll() {
   drawBoard();
 }
 
+function getHighlightedVerts() {
+  const p = G.players[G.cur];
+  if (p.isAI) return [];
+  if (G.phase === 'setupSettlement') return legalSetupVerts();
+  if (G.phase === 'main' && G.buildMode === 'settlement') return legalSetts(p.id);
+  if (G.phase === 'main' && G.buildMode === 'city') return legalCities(p.id);
+  return [];
+}
+function getHighlightedEdges() {
+  const p = G.players[G.cur];
+  if (p.isAI) return [];
+  if (G.phase === 'setupRoad') return legalSetupEdges(G.anchorV);
+  if (G.phase === 'main' && G.buildMode === 'road') return legalRoads(p.id);
+  return [];
+}
+
+// MARK: - High-Contrast Handcrafted Hex Board Renderer
 function drawBoard() {
   const canvas = document.getElementById('boardCanvas');
   const rect = canvas.parentElement.getBoundingClientRect();
@@ -937,34 +1292,36 @@ function drawBoard() {
 
   const W = rect.width, H = rect.height;
   const cx = W/2, cy = H/2;
-  const R = Math.max(24, (Math.min(W,H) * 0.45) / 5.15);
+  const R = Math.max(25, (Math.min(W,H) * 0.45) / 5.15);
   geoCache = { cx, cy, R };
   const toXY = (nx, ny) => [cx + nx*R, cy + ny*R];
 
-  // Subtle nautical rings
   ctx.strokeStyle = 'rgba(255,255,255,0.06)';
   ctx.lineWidth = 1;
-  [0.32,0.44,0.56].forEach(f => {
-    ctx.beginPath(); ctx.arc(cx, cy, Math.min(W,H)*f, 0, Math.PI*2); ctx.stroke();
-  });
+  [0.32,0.44,0.56].forEach(f => { ctx.beginPath(); ctx.arc(cx, cy, Math.min(W,H)*f, 0, Math.PI*2); ctx.stroke(); });
 
-  // Harbors
-  G.board.harbors.forEach(hb => {
+  // Color-Coded Coastal Harbors
+  G.board.harbors.forEach((hb, idx) => {
     const v1 = G.board.vertices[hb.v1], v2 = G.board.vertices[hb.v2];
     const [x1,y1] = toXY(v1.x,v1.y), [x2,y2] = toXY(v2.x,v2.y), [bx,by] = toXY(hb.bx,hb.by);
     ctx.strokeStyle = 'rgba(204,155,92,0.85)'; ctx.lineWidth = 2.5; ctx.setLineDash([4,3]);
     ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(bx,by); ctx.moveTo(x2,y2); ctx.lineTo(bx,by); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = '#f6efe0'; ctx.strokeStyle = '#734a26'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(bx, by, R*0.33, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#2a1d12'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `700 ${Math.max(9, R*0.21)}px sans-serif`;
+    const isHov = hoveredHarborIdx === idx;
+    const bgCol = hb.type === '3:1' ? '#734a26' : RES_META[hb.type].color;
+    ctx.fillStyle = bgCol;
+    ctx.strokeStyle = isHov ? '#ffe28a' : '#f6efe0';
+    ctx.lineWidth = isHov ? 3 : 2;
+    ctx.beginPath(); ctx.arc(bx, by, R*(isHov ? 0.37 : 0.34), 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `800 ${Math.max(9.5, R*0.21)}px sans-serif`;
     ctx.fillText(hb.type==='3:1' ? '⚓3:1' : `${RES_META[hb.type].emoji}2:1`, bx, by);
   });
 
   const rolled = G.lastDice ? G.lastDice[0]+G.lastDice[1] : null;
-  // Hexes
+  // High-Contrast Hexes with Clear Resource Micro-Tags
   G.board.hexes.forEach(h => {
+    const tm = TERRAIN_META[h.terrain];
     const [hx, hy] = toXY(h.cx, h.cy);
     ctx.beginPath();
     for (let i=0;i<6;i++) {
@@ -974,42 +1331,51 @@ function drawBoard() {
     }
     ctx.closePath();
     const grad = ctx.createLinearGradient(hx-R, hy-R, hx+R, hy+R);
-    grad.addColorStop(0, TERRAIN_COLORS[h.terrain][0]);
-    grad.addColorStop(1, TERRAIN_COLORS[h.terrain][1]);
+    grad.addColorStop(0, tm.grad[0]);
+    grad.addColorStop(1, tm.grad[1]);
     ctx.fillStyle = grad; ctx.fill();
+
+    const isHov = hoveredHexId === h.id;
     const glow = rolled && h.num === rolled && h.id !== G.robberHex;
-    ctx.strokeStyle = glow ? '#f2ba38' : '#472b16';
-    ctx.lineWidth = glow ? 3.5 : 2.2;
+    if (isHov) { ctx.fillStyle = 'rgba(255,255,255,0.13)'; ctx.fill(); }
+    ctx.strokeStyle = isHov ? '#ffffff' : (glow ? '#f2ba38' : '#472b16');
+    ctx.lineWidth = isHov ? 3.5 : (glow ? 3.5 : 2.2);
     ctx.stroke();
 
-    // Terrain icon hint
-    const icons = {forest:'🌲',hills:'🧱',pasture:'🐑',fields:'🌾',mountains:'⛰️',desert:'🏜️'};
-    ctx.font = `${Math.max(12, R*0.34)}px sans-serif`;
+    // Crisp Resource Micro-Pill near top of hex
+    const tagTxt = `${tm.emoji} ${lang==='zh' ? tm.shortZh : tm.shortEn}`;
+    ctx.font = `800 ${Math.max(9.5, R*0.19)}px "PingFang SC", sans-serif`;
+    const tw = ctx.measureText(tagTxt).width + 10;
+    const th = Math.max(15, R*0.28);
+    const ty = hy - R*0.48;
+    ctx.fillStyle = 'rgba(18, 12, 6, 0.46)';
+    ctx.beginPath();
+    ctx.roundRect(hx - tw/2, ty - th/2, tw, th, 99);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.globalAlpha = 0.55;
-    ctx.fillText(icons[h.terrain], hx, hy - R*0.42);
-    ctx.globalAlpha = 1;
+    ctx.fillText(tagTxt, hx, ty + 0.5);
 
     // Number chit
     if (h.num) {
-      const cyOff = h.id === G.robberHex ? R*0.26 : R*0.08;
+      const cyOff = h.id === G.robberHex ? R*0.30 : R*0.14;
       ctx.fillStyle = '#f6efe0'; ctx.strokeStyle = '#734a26'; ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.arc(hx, hy+cyOff, R*0.32, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(hx, hy+cyOff, R*0.31, 0, Math.PI*2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = (h.num===6||h.num===8) ? '#c73f35' : '#2a1d12';
-      ctx.font = `900 ${Math.max(12, R*0.32)}px Georgia, serif`;
+      ctx.font = `900 ${Math.max(12, R*0.31)}px Georgia, serif`;
       ctx.fillText(String(h.num), hx, hy+cyOff - R*0.04);
       const pips = PIPS[h.num]||0;
       for (let k=0;k<pips;k++) {
         ctx.beginPath();
-        ctx.arc(hx + (k-(pips-1)/2)*4.5, hy+cyOff + R*0.18, 1.7, 0, Math.PI*2);
+        ctx.arc(hx + (k-(pips-1)/2)*4.4, hy+cyOff + R*0.17, 1.65, 0, Math.PI*2);
         ctx.fill();
       }
     }
     if (h.id === G.robberHex) {
       ctx.fillStyle = '#222'; ctx.strokeStyle = '#c73f35'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(hx, hy - R*0.12, R*0.22, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = `${Math.max(11,R*0.28)}px sans-serif`;
-      ctx.fillText('🏴‍☠️', hx, hy - R*0.12);
+      ctx.beginPath(); ctx.arc(hx, hy - R*0.06, R*0.21, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = `${Math.max(10,R*0.26)}px sans-serif`;
+      ctx.fillText('🏴‍☠️', hx, hy - R*0.06);
     }
   });
 
@@ -1026,8 +1392,7 @@ function drawBoard() {
   });
 
   // Highlight legal edges
-  const hlEdges = getHighlightedEdges();
-  hlEdges.forEach(eid => {
+  getHighlightedEdges().forEach(eid => {
     const e = G.board.edges[eid];
     const [x1,y1] = toXY(G.board.vertices[e.v1].x, G.board.vertices[e.v1].y);
     const [x2,y2] = toXY(G.board.vertices[e.v2].x, G.board.vertices[e.v2].y);
@@ -1040,9 +1405,10 @@ function drawBoard() {
   Object.entries(G.buildings).forEach(([vid, b]) => {
     const v = G.board.vertices[vid];
     const [vx, vy] = toXY(v.x, v.y);
-    const sz = Math.max(10, R*0.24);
+    const isHov = hoveredVertexId === Number(vid);
+    const sz = Math.max(10, R*(isHov ? 0.28 : 0.24));
     ctx.fillStyle = G.players[b.pid].color;
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.strokeStyle = isHov ? '#ffe28a' : '#fff'; ctx.lineWidth = isHov ? 3 : 2;
     if (b.kind === 'settlement') {
       ctx.beginPath();
       ctx.moveTo(vx, vy-sz); ctx.lineTo(vx+sz, vy-sz*0.1); ctx.lineTo(vx+sz*0.75, vy-sz*0.1);
@@ -1062,40 +1428,148 @@ function drawBoard() {
   getHighlightedVerts().forEach(vid => {
     const v = G.board.vertices[vid];
     const [vx, vy] = toXY(v.x, v.y);
-    ctx.fillStyle = 'rgba(242,186,56,0.34)';
-    ctx.beginPath(); ctx.arc(vx, vy, Math.max(14, R*0.30), 0, Math.PI*2); ctx.fill();
+    const isHov = hoveredVertexId === vid;
+    ctx.fillStyle = isHov ? 'rgba(255,226,138,0.55)' : 'rgba(242,186,56,0.34)';
+    ctx.beginPath(); ctx.arc(vx, vy, Math.max(14, R*(isHov?0.34:0.29)), 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = '#f2ba38'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(vx, vy, Math.max(7, R*0.15), 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(vx, vy, Math.max(7, R*(isHov?0.18:0.15)), 0, Math.PI*2); ctx.fill(); ctx.stroke();
   });
 }
 
-function getHighlightedVerts() {
-  const p = G.players[G.cur];
-  if (p.isAI) return [];
-  if (G.phase === 'setupSettlement') return legalSetupVerts();
-  if (G.phase === 'main' && G.buildMode === 'settlement') return legalSetts(p.id);
-  if (G.phase === 'main' && G.buildMode === 'city') return legalCities(p.id);
-  return [];
-}
-function getHighlightedEdges() {
-  const p = G.players[G.cur];
-  if (p.isAI) return [];
-  if (G.phase === 'setupRoad') return legalSetupEdges(G.anchorV);
-  if (G.phase === 'main' && G.buildMode === 'road') return legalRoads(p.id);
-  return [];
-}
+// MARK: - Live Canvas Hover Inspection (Vertex -> Harbor -> Hex priority!)
+const canvasEl = document.getElementById('boardCanvas');
 
-document.getElementById('boardCanvas').addEventListener('click', ev => {
-  const p = G.players[G.cur];
-  if (p.isAI) return;
-  const rect = ev.target.getBoundingClientRect();
+canvasEl.addEventListener('mousemove', ev => {
+  if (!G) return;
+  const rect = canvasEl.getBoundingClientRect();
   const mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
   const {cx, cy, R} = geoCache;
   const toXY = (nx, ny) => [cx + nx*R, cy + ny*R];
 
-  // Check vertices first
-  const verts = getHighlightedVerts();
-  for (const vid of verts) {
+  let nextHex = null, nextVert = null, nextHarbor = null;
+  let ttData = null;
+
+  // 1. Check built or highlighted vertices first
+  const inspectVerts = new Set([...Object.keys(G.buildings).map(Number), ...getHighlightedVerts()]);
+  for (const vid of inspectVerts) {
+    const v = G.board.vertices[vid];
+    const [vx, vy] = toXY(v.x, v.y);
+    if (Math.hypot(mx-vx, my-vy) <= Math.max(16, R*0.34)) {
+      nextVert = vid;
+      const pips = v.hexes.reduce((s,h)=>s+(PIPS[G.board.hexes[h].num]||0),0);
+      const hexStr = v.hexes.map(hid => {
+        const h = G.board.hexes[hid], tm = TERRAIN_META[h.terrain];
+        return `${tm.emoji}${lang==='zh'?tm.shortZh:tm.shortEn}${h.num?`(${h.num})`:''}`;
+      }).join(' + ');
+      const hNote = v.harbor ? ` · ⚓${v.harbor==='3:1'?'3:1':`${RES_META[v.harbor].emoji}2:1`}` : '';
+      const b = G.buildings[vid];
+      if (b) {
+        const pl = G.players[b.pid];
+        ttData = {
+          icon: b.kind==='city' ? '🏰' : '🏠',
+          title: `${pl.name} · ${b.kind==='city' ? t('城堡 (2 VP · 双倍产出)','Citadel (2 VP · 2×)') : t('据点 (1 VP)','Outpost (1 VP)')}`,
+          sub: t(`交汇总点数 ${pips}${hNote}`, `Total Yield Pips: ${pips}${hNote}`),
+          detail: hexStr,
+          color: pl.color
+        };
+      } else {
+        ttData = {
+          icon: '📍',
+          title: t(`可选建点 #${vid}`, `Open Outpost Site #${vid}`),
+          sub: t(`总概率点数 ${pips} / 15${hNote}`, `Combined Pips: ${pips}${hNote}`),
+          detail: hexStr,
+          color: '#d49514'
+        };
+      }
+      break;
+    }
+  }
+
+  // 2. Check Coastal Harbors
+  if (!ttData) {
+    for (let i = 0; i < G.board.harbors.length; i++) {
+      const hb = G.board.harbors[i];
+      const [bx, by] = toXY(hb.bx, hb.by);
+      if (Math.hypot(mx-bx, my-by) <= R*0.42) {
+        nextHarbor = i;
+        if (hb.type === '3:1') {
+          ttData = {
+            icon: '⚓️',
+            title: t('3:1 通用商港', '3:1 General Harbor'),
+            sub: t('任意 3 张同种资源 → 换 1 张任意资源', 'Trade 3 identical cards → 1 of any resource'),
+            detail: t('在码头连接的任意海岸顶点建造据点即可解锁。', 'Build an Outpost on either connected coastal vertex to unlock.'),
+            color: '#734a26'
+          };
+        } else {
+          const rm = RES_META[hb.type];
+          ttData = {
+            icon: rm.emoji,
+            title: t(`2:1 ${rm.zh}专港`, `2:1 ${rm.en} Harbor`),
+            sub: t(`仅需 2 张${rm.zh} → 换 1 张任意资源`, `Trade 2 ${rm.en} → 1 of any resource`),
+            detail: t('在此港口海岸顶点建造据点即可享受 2:1 优惠。', 'Build an Outpost on either dock vertex for 2:1 exchange.'),
+            color: rm.color
+          };
+        }
+        break;
+      }
+    }
+  }
+
+  // 3. Check Hex Tiles
+  if (!ttData) {
+    let bestDist = R * 0.88;
+    for (const h of G.board.hexes) {
+      const [hx, hy] = toXY(h.cx, h.cy);
+      const d = Math.hypot(mx-hx, my-hy);
+      if (d < bestDist) {
+        bestDist = d;
+        nextHex = h.id;
+      }
+    }
+    if (nextHex !== null) {
+      const h = G.board.hexes[nextHex];
+      const tm = TERRAIN_META[h.terrain];
+      const rm = tm.res ? RES_META[tm.res] : null;
+      const pips = PIPS[h.num] || 0;
+      const pct = (pips / 36 * 100).toFixed(1);
+      const borders = h.verts.map(v => G.buildings[v]).filter(Boolean).map(b => `${G.players[b.pid].name}(${b.kind==='city'?t('城堡×2','Citadel×2'):t('据点×1','Outpost×1')})`);
+      ttData = {
+        icon: tm.emoji,
+        title: `${tm[lang]} · ${rm ? `${rm.emoji} ${t('产出','Yields')} ${rm[lang]}` : t('无产出','No Yield')}`,
+        sub: h.id === G.robberHex
+          ? t(`🏴‍☠️ 海盗正在封锁此地块${h.num?` (${h.num})`:''}！`, `🏴‍☠️ Blocked by Bandit${h.num?` (${h.num})`:''}!`)
+          : (h.num ? t(`骰点 ${h.num} · 概率 ${pips}/36 (${pct}%) ${'★'.repeat(pips)}`, `Roll ${h.num} · Odds ${pips}/36 (${pct}%) ${'★'.repeat(pips)}`) : t('荒漠中心 · 海盗初始驻地','Sun Desert · Bandit Home')),
+        detail: borders.length ? t('相邻建筑：','Bordering: ') + borders.join(' · ') : t('周边暂无建筑','No bordering buildings yet'),
+        color: rm ? rm.color : '#8c724b'
+      };
+    }
+  }
+
+  const changed = (nextHex !== hoveredHexId || nextVert !== hoveredVertexId || nextHarbor !== hoveredHarborIdx);
+  hoveredHexId = nextHex;
+  hoveredVertexId = nextVert;
+  hoveredHarborIdx = nextHarbor;
+  if (changed) drawBoard();
+
+  if (ttData) showTooltip(ev, ttData);
+  else hideTooltip();
+});
+
+canvasEl.addEventListener('mouseleave', () => {
+  hoveredHexId = null; hoveredVertexId = null; hoveredHarborIdx = null;
+  hideTooltip();
+  if (G) drawBoard();
+});
+
+canvasEl.addEventListener('click', ev => {
+  const p = G.players[G.cur];
+  if (p.isAI) return;
+  const rect = canvasEl.getBoundingClientRect();
+  const mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+  const {cx, cy, R} = geoCache;
+  const toXY = (nx, ny) => [cx + nx*R, cy + ny*R];
+
+  for (const vid of getHighlightedVerts()) {
     const [vx, vy] = toXY(G.board.vertices[vid].x, G.board.vertices[vid].y);
     if (Math.hypot(mx-vx, my-vy) <= Math.max(18, R*0.38)) {
       if (G.phase === 'setupSettlement') { placeSetupSett(vid); return; }
@@ -1106,30 +1580,26 @@ document.getElementById('boardCanvas').addEventListener('click', ev => {
       }
       if (G.buildMode === 'city') {
         spend(p, COSTS.city); G.buildings[vid].kind='city'; p.sett--; p.city++; G.buildMode=null;
-        addFeed(p.id, p.name, p.color, t('将据点升级为城堡 (+1 VP，产出翻倍)！','Upgraded Outpost to Citadel (+1 VP, 2x yield)!'), false, null);
+        addFeed(p.id, p.name, p.color, t('升级为城堡 (+1 VP，产出翻倍)！','Upgraded to Citadel (+1 VP, 2× yield)!'), false, null);
         checkWin(); renderAll(); return;
       }
     }
   }
 
-  // Check edges
-  const edges = getHighlightedEdges();
-  for (const eid of edges) {
+  for (const eid of getHighlightedEdges()) {
     const e = G.board.edges[eid];
     const [x1,y1] = toXY(G.board.vertices[e.v1].x, G.board.vertices[e.v1].y);
     const [x2,y2] = toXY(G.board.vertices[e.v2].x, G.board.vertices[e.v2].y);
-    const ex = (x1+x2)/2, ey = (y1+y2)/2;
-    if (Math.hypot(mx-ex, my-ey) <= Math.max(18, R*0.36)) {
+    if (Math.hypot(mx-(x1+x2)/2, my-(y1+y2)/2) <= Math.max(18, R*0.36)) {
       if (G.phase === 'setupRoad') { placeSetupRoad(eid); return; }
       if (G.buildMode === 'road') {
         spend(p, COSTS.road); G.roads[eid]=p.id; p.road++; G.buildMode=null; recalcLongest();
-        addFeed(p.id, p.name, p.color, t(`修建了 1 条道路（最长 ${p.longest}）。`,`Built a road (longest ${p.longest}).`), false, null);
+        addFeed(p.id, p.name, p.color, t(`修建道路（最长 ${p.longest}）。`,`Built road (longest ${p.longest}).`), false, null);
         checkWin(); renderAll(); return;
       }
     }
   }
 
-  // Check robber hex
   if (G.phase === 'movingRobber') {
     for (const h of G.board.hexes) {
       if (h.id === G.robberHex) continue;
@@ -1140,7 +1610,7 @@ document.getElementById('boardCanvas').addEventListener('click', ev => {
 });
 
 window.addEventListener('resize', () => { if (G) drawBoard(); });
-resetGame(false);
+startMatchWithConfig();
 </script>
 </body>
 </html>

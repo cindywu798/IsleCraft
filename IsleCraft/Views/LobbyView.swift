@@ -149,10 +149,10 @@ public struct LobbyView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
                 presetChip(
-                    icon: "person.fill",
-                    title: language.t("经典单人 · 1人 + 3 AI", "Solo Classic · 1 Human + 3 AI")
+                    icon: "bolt.fill",
+                    title: language.t("1v1 极速 · 1人 + 1 AI", "1v1 Duel · 1 Human + 1 AI")
                 ) {
-                    applyPreset(humanCount: 1, totalSeats: 4)
+                    applyPreset(humanCount: 1, totalSeats: 2)
                 }
 
                 presetChip(
@@ -163,15 +163,29 @@ public struct LobbyView: View {
                 }
 
                 presetChip(
+                    icon: "person.fill",
+                    title: language.t("经典四人 · 1人 + 3 AI", "Classic 4P · 1 Human + 3 AI")
+                ) {
+                    applyPreset(humanCount: 1, totalSeats: 4)
+                }
+
+                presetChip(
+                    icon: "flame.fill",
+                    title: language.t("五人混战 · 1人 + 4 AI", "5P Brawl · 1 Human + 4 AI")
+                ) {
+                    applyPreset(humanCount: 1, totalSeats: 5)
+                }
+
+                presetChip(
                     icon: "cpu.fill",
-                    title: language.t("全 AI Agent 观战竞技", "All-AI Agent Arena (Spectate)")
+                    title: language.t("全 AI 观战（4 Agent）", "All-AI Arena (4 Agents)")
                 ) {
                     applyPreset(humanCount: 0, totalSeats: 4)
                 }
 
                 presetChip(
                     icon: "person.2.fill",
-                    title: language.t("同屏双人 · 2人 + 2 AI", "Pass & Play · 2 Humans + 2 AI")
+                    title: language.t("双人同屏 · 2人 + 2 AI", "Pass & Play · 2 Humans + 2 AI")
                 ) {
                     applyPreset(humanCount: 2, totalSeats: 4)
                 }
@@ -202,11 +216,22 @@ public struct LobbyView: View {
 
     // MARK: - Seats Configuration Panel
 
+    private var currentAICount: Int {
+        settings.seats.filter { $0.controller != .human }.count
+    }
+
+    private var currentHumanCount: Int {
+        settings.seats.filter { $0.controller == .human }.count
+    }
+
     private var seatsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            HStack(spacing: 10) {
                 Label(
-                    language.t("岛屿席位与 AI Agent 配置（\(settings.seats.count) 人局）", "Table Seats & AI Agents (\(settings.seats.count) Players)"),
+                    language.t(
+                        "岛屿席位配置（共 \(settings.seats.count) 人 · \(currentAICount) 位 AI Agent）",
+                        "Seats & AI Agents (\(settings.seats.count) Total · \(currentAICount) AI Agents)"
+                    ),
                     systemImage: "person.3.sequence.fill"
                 )
                 .font(.system(.headline, design: .serif))
@@ -214,25 +239,60 @@ public struct LobbyView: View {
 
                 Spacer()
 
-                if settings.seats.count < 4 {
+                if settings.seats.count < 6 {
                     Button {
-                        addFourthSeat()
+                        addAIAgentSeat()
                     } label: {
-                        Label(language.t("添加第 4 位 Agent", "Add 4th Agent"), systemImage: "plus.circle.fill")
+                        Label(language.t("添加 AI Agent", "Add AI Agent"), systemImage: "plus.circle.fill")
                             .font(.caption.weight(.semibold))
                     }
                     .buttonStyle(OakButtonStyle(tint: IsleTheme.emeraldAccent))
-                } else {
-                    Button {
-                        settings.seats.removeLast()
-                    } label: {
-                        Label(language.t("改为 3 人局", "Switch to 3 Players"), systemImage: "minus.circle")
-                            .font(.caption.weight(.semibold))
-                            .foregroundColor(IsleTheme.inkMuted)
-                    }
-                    .buttonStyle(.plain)
                 }
             }
+
+            // Dedicated AI Agent Count Configurator Bar
+            HStack(spacing: 10) {
+                Text(language.t("🤖 AI Agent 数量", "🤖 AI Agent Count"))
+                    .font(.caption.weight(.bold))
+                    .foregroundColor(IsleTheme.inkDark)
+
+                let maxAllowedAI = max(1, 6 - currentHumanCount)
+                let minAllowedAI = max(0, 2 - currentHumanCount)
+                HStack(spacing: 5) {
+                    ForEach(minAllowedAI...maxAllowedAI, id: \.self) { count in
+                        Button {
+                            setAIAgentCount(count)
+                        } label: {
+                            Text("\(count)")
+                                .font(.system(.caption, design: .rounded).weight(.heavy))
+                                .foregroundColor(currentAICount == count ? IsleTheme.parchment : IsleTheme.inkDark)
+                                .frame(width: 30, height: 26)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        .fill(currentAICount == count ? IsleTheme.oakMid : IsleTheme.parchment)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        .strokeBorder(currentAICount == count ? IsleTheme.goldAccent : IsleTheme.parchmentEdge, lineWidth: 1.2)
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+
+                Spacer()
+
+                Text(language.t("支持 2–6 人局（可增删席位）", "Supports 2–6 players"))
+                    .font(.caption2)
+                    .foregroundColor(IsleTheme.inkMuted)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(IsleTheme.parchmentWarm.opacity(0.7))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(IsleTheme.parchmentEdge, lineWidth: 1))
+            )
 
             VStack(spacing: 10) {
                 ForEach(settings.seats.indices, id: \.self) { idx in
@@ -282,6 +342,18 @@ public struct LobbyView: View {
                         let p = settings.seats[index].persona
                         settings.seats[index].name = p.defaultName(language)
                     }
+                }
+
+                if settings.seats.count > 2 {
+                    Button {
+                        removeSeat(at: index)
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.body)
+                            .foregroundColor(IsleTheme.inkMuted.opacity(0.65))
+                    }
+                    .buttonStyle(.plain)
+                    .help(language.t("移除该席位", "Remove seat"))
                 }
             }
 
@@ -450,12 +522,12 @@ public struct LobbyView: View {
     // MARK: - Preset Actions
 
     private func applyPreset(humanCount: Int, totalSeats: Int) {
-        let colors: [PlayerColor] = [.crimson, .cobalt, .emerald, .marigold]
-        let personas: [AIPersona] = [.expansionist, .roadBaron, .harborDiplomat, .citadelScholar]
+        let colors = PlayerColor.allCases
+        let personas: [AIPersona] = [.expansionist, .roadBaron, .harborDiplomat, .citadelScholar, .islandCorsair, .cardShark]
         var nextSeats: [SeatConfiguration] = []
-        for idx in 0..<totalSeats {
+        for idx in 0..<min(6, max(2, totalSeats)) {
             let isHuman = idx < humanCount
-            let persona = personas[idx]
+            let persona = personas[idx % personas.count]
             let name = isHuman
                 ? (humanCount == 1 ? language.t("岛主（你）", "Navigator (You)") : language.t("玩家 \(idx + 1)", "Player \(idx + 1)"))
                 : persona.defaultName(language)
@@ -463,20 +535,22 @@ public struct LobbyView: View {
                 SeatConfiguration(
                     slotIndex: idx,
                     name: name,
-                    color: colors[idx],
+                    color: colors[idx % colors.count],
                     controller: isHuman ? .human : .localAI,
                     persona: persona,
-                    difficulty: idx == 3 ? .master : .tactician
+                    difficulty: idx >= 3 ? .master : .tactician
                 )
             )
         }
         settings.seats = nextSeats
     }
 
-    private func addFourthSeat() {
+    private func addAIAgentSeat() {
+        guard settings.seats.count < 6 else { return }
         let usedColors = Set(settings.seats.map(\.color))
-        let color = PlayerColor.allCases.first { !usedColors.contains($0) } ?? .marigold
-        let persona = AIPersona.citadelScholar
+        let color = PlayerColor.allCases.first { !usedColors.contains($0) } ?? .amethyst
+        let usedPersonas = Set(settings.seats.map(\.persona))
+        let persona = AIPersona.allCases.first { !usedPersonas.contains($0) } ?? .islandCorsair
         settings.seats.append(
             SeatConfiguration(
                 slotIndex: settings.seats.count,
@@ -487,6 +561,49 @@ public struct LobbyView: View {
                 difficulty: .tactician
             )
         )
+    }
+
+    private func setAIAgentCount(_ targetAI: Int) {
+        let humans = settings.seats.filter { $0.controller == .human }
+        var ais = settings.seats.filter { $0.controller != .human }
+        let clampedAI = max(0, min(6 - humans.count, targetAI))
+
+        if ais.count > clampedAI {
+            ais = Array(ais.prefix(clampedAI))
+        } else {
+            while ais.count < clampedAI {
+                let allCurrent = humans + ais
+                let usedColors = Set(allCurrent.map(\.color))
+                let color = PlayerColor.allCases.first { !usedColors.contains($0) } ?? .teal
+                let usedPersonas = Set(ais.map(\.persona))
+                let persona = AIPersona.allCases.first { !usedPersonas.contains($0) } ?? .cardShark
+                ais.append(
+                    SeatConfiguration(
+                        slotIndex: allCurrent.count,
+                        name: persona.defaultName(language),
+                        color: color,
+                        controller: .localAI,
+                        persona: persona,
+                        difficulty: .tactician
+                    )
+                )
+            }
+        }
+        var combined = humans + ais
+        for i in combined.indices {
+            combined[i].slotIndex = i
+        }
+        if combined.count >= 2 {
+            settings.seats = combined
+        }
+    }
+
+    private func removeSeat(at index: Int) {
+        guard settings.seats.count > 2, settings.seats.indices.contains(index) else { return }
+        settings.seats.remove(at: index)
+        for i in settings.seats.indices {
+            settings.seats[i].slotIndex = i
+        }
     }
 
     private func refreshDefaultSeatNames() {

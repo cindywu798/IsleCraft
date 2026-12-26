@@ -10,6 +10,7 @@ public struct ContentView: View {
     @State private var showTradeSheet: Bool = false
     @State private var showDevCardsSheet: Bool = false
     @State private var compactTab: Int = 0 // 0=Hand, 1=Scores, 2=Feed
+    @State private var hoveredTooltip: HoverTooltipInfo? = nil
 
     public init() {
         let lang = AppLanguage.systemDefault
@@ -115,20 +116,37 @@ public struct ContentView: View {
         let sidebarWidth = min(380, max(310, totalWidth * 0.30))
 
         return HStack(spacing: 12) {
-            // Left / Center Stage: Board + Incoming AI Offer + Bottom Command Dock
+            // Left / Center Stage: Board + Floating Hover Tooltip + Incoming AI Offer + Bottom Command Dock
             VStack(spacing: 10) {
                 ZStack(alignment: .top) {
                     HexBoardView(
                         engine: engine,
                         onVertexTap: handleVertexTap,
                         onEdgeTap: handleEdgeTap,
-                        onHexTap: handleHexTap
+                        onHexTap: handleHexTap,
+                        onHoverChange: { info in
+                            withAnimation(.easeOut(duration: 0.14)) {
+                                hoveredTooltip = info
+                            }
+                        }
                     )
 
                     // Floating Payout Toast
-                    if !engine.lastPayouts.isEmpty {
+                    if !engine.lastPayouts.isEmpty && hoveredTooltip == nil {
                         payoutToastBanner
                             .padding(.top, 12)
+                    }
+
+                    // Rich Hover / Tap Inspection Tooltip
+                    if let tooltip = hoveredTooltip {
+                        HStack {
+                            HoverTooltipBanner(info: tooltip)
+                            Spacer()
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.top, 12)
+                        .allowsHitTesting(false)
+                        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .topLeading)))
                     }
 
                     // Incoming AI Trade Offer Banner
@@ -149,13 +167,21 @@ public struct ContentView: View {
                     onRollDice: { _ = engine.rollDice() },
                     onOpenTrade: { showTradeSheet = true },
                     onOpenDevCards: { showDevCardsSheet = true },
-                    onEndTurn: { _ = engine.endTurn() }
+                    onEndTurn: { _ = engine.endTurn() },
+                    onHoverChange: { info in
+                        withAnimation(.easeOut(duration: 0.14)) {
+                            hoveredTooltip = info
+                        }
+                    }
                 )
             }
 
             // Right Parchment Sidebar: Scoreboard + AI Diplomacy & Activity Feed
-            VStack(spacing: 12) {
-                PlayersScoreboardView(engine: engine)
+            VStack(spacing: 10) {
+                ScrollView {
+                    PlayersScoreboardView(engine: engine)
+                }
+                .frame(maxHeight: engine.players.count > 4 ? 275 : 235)
                 Divider()
                     .background(IsleTheme.parchmentEdge)
                 DiplomacyFeedView(engine: engine)
@@ -176,11 +202,22 @@ public struct ContentView: View {
                     engine: engine,
                     onVertexTap: handleVertexTap,
                     onEdgeTap: handleEdgeTap,
-                    onHexTap: handleHexTap
+                    onHexTap: handleHexTap,
+                    onHoverChange: { info in
+                        withAnimation(.easeOut(duration: 0.14)) {
+                            hoveredTooltip = info
+                        }
+                    }
                 )
-                if !engine.lastPayouts.isEmpty {
+                if !engine.lastPayouts.isEmpty && hoveredTooltip == nil {
                     payoutToastBanner
                         .padding(.top, 8)
+                }
+                if let tooltip = hoveredTooltip {
+                    HoverTooltipBanner(info: tooltip)
+                        .padding(.horizontal, 10)
+                        .padding(.top, 8)
+                        .allowsHitTesting(false)
                 }
             }
             .frame(maxHeight: .infinity)
@@ -205,7 +242,12 @@ public struct ContentView: View {
                         onRollDice: { _ = engine.rollDice() },
                         onOpenTrade: { showTradeSheet = true },
                         onOpenDevCards: { showDevCardsSheet = true },
-                        onEndTurn: { _ = engine.endTurn() }
+                        onEndTurn: { _ = engine.endTurn() },
+                        onHoverChange: { info in
+                            withAnimation(.easeOut(duration: 0.14)) {
+                                hoveredTooltip = info
+                            }
+                        }
                     )
                 } else if compactTab == 1 {
                     ScrollView {
